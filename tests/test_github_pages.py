@@ -1,4 +1,4 @@
-"""End-to-end verification of the GitHub Pages serverless PWA bundle (`docs/`) via Node.js."""
+"""End-to-end verification of the GitHub Pages bundle (`docs/` root + `docs/moebius/` subpage)."""
 
 from __future__ import annotations
 
@@ -11,12 +11,22 @@ import pytest
 from moebius import config
 
 DOCS_DIR = os.path.join(config.ROOT_DIR, "docs")
+SUBPAGE_DIR = os.path.join(DOCS_DIR, "moebius")
 
 
-def test_github_pages_static_bundle_completeness():
-    required = [
-        "CNAME",
-        ".nojekyll",
+def test_github_pages_root_and_moebius_subpage_completeness():
+    assert os.path.isfile(os.path.join(DOCS_DIR, "CNAME"))
+    assert os.path.isfile(os.path.join(DOCS_DIR, ".nojekyll"))
+    assert os.path.isfile(os.path.join(DOCS_DIR, "index.html"))
+
+    with open(os.path.join(DOCS_DIR, "CNAME"), "r", encoding="utf-8") as f:
+        assert f.read().strip() == "komplexitaet.online"
+
+    with open(os.path.join(DOCS_DIR, "index.html"), "r", encoding="utf-8") as f:
+        root_html = f.read()
+        assert "./moebius/" in root_html
+
+    required_subpage = [
         "index.html",
         "style.css",
         "db.js",
@@ -35,12 +45,9 @@ def test_github_pages_static_bundle_completeness():
         "templates/weekly_plan_template_it.pdf",
         "templates/weekly_plan_template_de.pdf",
     ]
-    for rel in required:
-        full = os.path.join(DOCS_DIR, rel)
-        assert os.path.isfile(full), f"Missing GitHub Pages asset: {rel}"
-
-    with open(os.path.join(DOCS_DIR, "CNAME"), "r", encoding="utf-8") as f:
-        assert f.read().strip() == "komplexitaet.online"
+    for rel in required_subpage:
+        full = os.path.join(SUBPAGE_DIR, rel)
+        assert os.path.isfile(full), f"Missing /moebius/ subpage asset: {rel}"
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
@@ -50,16 +57,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert';
 import { createRequire } from 'node:module';
-import * as pdfjsLib from './docs/vendor/pdf.min.mjs';
+import * as pdfjsLib from './docs/moebius/vendor/pdf.min.mjs';
 
 const require = createRequire(import.meta.url);
-const DB = require('./docs/db.js');
-const E = require('./docs/engine.js');
-const PDF = require('./docs/pdf-parser.js');
+const DB = require('./docs/moebius/db.js');
+const E = require('./docs/moebius/engine.js');
+const PDF = require('./docs/moebius/pdf-parser.js');
 
 // 1. Parse EN, IT, and DE template PDFs 100% in JavaScript
 for (const lang of ['en', 'it', 'de']) {
-  const buf = fs.readFileSync(path.join('docs', 'templates', `weekly_plan_template_${lang}.pdf`));
+  const buf = fs.readFileSync(path.join('docs', 'moebius', 'templates', `weekly_plan_template_${lang}.pdf`));
   const parsed = await PDF.parsePlanPdf(new Uint8Array(buf), pdfjsLib, E);
   assert.strictEqual(parsed.monday, '2026-12-07', lang);
   assert.strictEqual(parsed.iso_week, 50, lang);

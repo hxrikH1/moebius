@@ -67,27 +67,30 @@ möbius/
 │       ├── app.js              # Vanilla JS SPA client & local notifications
 │       ├── sw.js               # Offline Service Worker
 │       └── manifest.webmanifest
-├── docs/                       # €0 GitHub Pages Serverless PWA (https://komplexitaet.online)
+├── docs/                       # €0 GitHub Pages Site (https://komplexitaet.online)
 │   ├── CNAME                   # Custom domain binding: komplexitaet.online
 │   ├── .nojekyll               # Disables Jekyll processing on GitHub Pages
-│   ├── index.html              # Standalone PWA shell
-│   ├── style.css               # Light/Dark CSS token design system
-│   ├── db.js                   # On-device IndexedDB persistence & .json backup/restore
-│   ├── engine.js               # Client-side schedule, EN/DE/IT chat & .ics engine
-│   ├── pdf-parser.js           # In-browser spatial & color PDF schedule parser
-│   ├── app.js                  # Serverless PWA UI controller
-│   ├── sw.js                   # Offline-first Service Worker
-│   ├── vendor/                 # Self-hosted Mozilla pdf.js (zero external CDNs)
-│   └── templates/              # Sample EN/IT/DE weekly PDFs for 1-tap testing
+│   ├── index.html              # Main landing page at https://komplexitaet.online/
+│   └── moebius/                # Secondary PWA route at https://komplexitaet.online/moebius/
+│       ├── index.html          # Standalone PWA shell
+│       ├── style.css           # Light/Dark CSS token design system
+│       ├── db.js               # On-device IndexedDB persistence & .json backup/restore
+│       ├── engine.js           # Client-side schedule, EN/DE/IT chat & .ics engine
+│       ├── pdf-parser.js       # In-browser spatial & color PDF schedule parser
+│       ├── app.js              # Serverless PWA UI controller
+│       ├── sw.js               # Offline-first Service Worker (scoped to /moebius/)
+│       ├── vendor/             # Self-hosted Mozilla pdf.js (zero external CDNs)
+│       └── templates/          # Sample EN/IT/DE weekly PDFs for 1-tap testing
 ├── templates/                  # Ready-to-upload EN/IT/DE PDFs & editable HTML template
 └── tests/                      # Automated Python + Node.js verification suite
 ```
 
 ---
 
-## Deploy for €0 on GitHub Pages (`https://komplexitaet.online`)
+## Deploy for €0 on GitHub Pages (`https://komplexitaet.online/moebius`)
 
-The `docs/` folder is a complete, serverless, **100% client-side PWA** ready for **GitHub Pages**. GitHub serves the static app files over HTTPS for €0, while your PDFs, events, and to-dos are processed and saved **strictly inside your phone/PC browser (`IndexedDB`)**—never uploaded to any server.
+- `docs/index.html` serves the root landing page at **`https://komplexitaet.online/`**.
+- `docs/moebius/` serves the **möbius** PWA on the secondary route **`https://komplexitaet.online/moebius`** (with its Service Worker and manifest isolated strictly to `/moebius/`).
 
 ### Step 1 — Push Repository to GitHub
 Create a new repository on GitHub (e.g. `moebius`), then run in PowerShell inside this folder:
@@ -123,7 +126,7 @@ Log in to the domain registrar where you bought **`komplexitaet.online`**, open 
 
 ### Step 4 — Enforce HTTPS & Install on Phone
 1. Wait 5–30 minutes for DNS propagation, return to **GitHub → Settings → Pages**, verify the DNS check is green, and check **Enforce HTTPS**.
-2. Open **`https://komplexitaet.online`** on your iPhone (Safari → *Share* → *Add to Home Screen*) or Android/Desktop (Chrome → *Install App*).
+2. Open **`https://komplexitaet.online/moebius`** on your iPhone (Safari → *Share* → *Add to Home Screen*) or Android/Desktop (Chrome → *Install App*).
 3. Use **Settings → Export Device Backup (`.json`)** anytime to back up or transfer your local schedule between devices.
 
 ---
