@@ -6,6 +6,16 @@
   var DB_NAME = "moebius_local_pwa";
   var DB_VERSION = 1;
 
+  function initialLanguage() {
+    if (typeof localStorage !== "undefined") {
+      try {
+        var saved = localStorage.getItem("moebius-lang");
+        if (saved === "en" || saved === "de" || saved === "it") return saved;
+      } catch (e) { /* ignore */ }
+    }
+    return "en";
+  }
+
   var DEFAULT_SETTINGS = {
     day_start: "08:00",
     day_end: "22:00",
@@ -21,7 +31,7 @@
     upload_enabled: true,
     upload_time: "18:00",
     theme: "light",
-    language: "en"
+    language: initialLanguage()
   };
 
   function newId() {

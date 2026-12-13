@@ -18,6 +18,7 @@ def test_github_pages_root_and_moebius_subpage_completeness():
     assert os.path.isfile(os.path.join(DOCS_DIR, "CNAME"))
     assert os.path.isfile(os.path.join(DOCS_DIR, ".nojekyll"))
     assert os.path.isfile(os.path.join(DOCS_DIR, "index.html"))
+    assert os.path.isfile(os.path.join(DOCS_DIR, "home.js"))
 
     with open(os.path.join(DOCS_DIR, "CNAME"), "r", encoding="utf-8") as f:
         assert f.read().strip() == "komplexitaet.online"
@@ -25,7 +26,13 @@ def test_github_pages_root_and_moebius_subpage_completeness():
     with open(os.path.join(DOCS_DIR, "index.html"), "r", encoding="utf-8") as f:
         root_html = f.read()
         assert "./moebius/" in root_html
+        assert "./home.js" in root_html
         assert 'data-website-id="da000558-03a2-4d14-8da5-45f7fdf9e470"' in root_html
+
+    with open(os.path.join(DOCS_DIR, "home.js"), "r", encoding="utf-8") as f:
+        home_js = f.read()
+        assert "/moebius öffnen" in home_js
+        assert "Apri /moebius" in home_js
 
     with open(os.path.join(SUBPAGE_DIR, "index.html"), "r", encoding="utf-8") as f:
         pwa_html = f.read()

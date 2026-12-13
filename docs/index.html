@@ -7,10 +7,12 @@
   <title>komplexität</title>
   <link rel="icon" href="./moebius/icon-192.png">
   <script defer src="https://cloud.umami.is/script.js" data-website-id="da000558-03a2-4d14-8da5-45f7fdf9e470" data-domains="komplexitaet.online,www.komplexitaet.online,mirkohu.github.io"></script>
+  <script defer src="./home.js"></script>
   <style>
     :root {
       --bg: #f3f5f8;
       --surface: #ffffff;
+      --surface-subtle: #eaeef4;
       --border: #dde2ec;
       --ink: #10141d;
       --muted: #4f5869;
@@ -23,6 +25,7 @@
       :root {
         --bg: #0e121a;
         --surface: #171d29;
+        --surface-subtle: #202838;
         --border: #2a3448;
         --ink: #f1f4f9;
         --muted: #a1acc0;
@@ -54,13 +57,52 @@
       max-width: 520px;
     }
 
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
     .domain-tag {
       font-size: 13px;
       font-weight: 600;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: var(--subtle);
-      margin-bottom: 8px;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--subtle);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .lang-btn:hover {
+      color: var(--ink);
+    }
+
+    .lang-btn.active {
+      background: var(--surface);
+      color: var(--blue);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     }
 
     h1 {
@@ -139,19 +181,27 @@
 </head>
 <body>
   <main>
-    <div class="domain-tag">komplexitaet.online</div>
+    <div class="top-row">
+      <div class="domain-tag">komplexitaet.online</div>
+      <div class="lang-switch" role="group" aria-label="Language / Sprache / Lingua">
+        <button type="button" class="lang-btn" data-lang="de">DE</button>
+        <button type="button" class="lang-btn" data-lang="it">IT</button>
+        <button type="button" class="lang-btn active" data-lang="en">EN</button>
+      </div>
+    </div>
+
     <h1>komplexität</h1>
-    <p class="lead">Projects &amp; local-first web applications.</p>
+    <p class="lead" id="home-lead">Projects &amp; local-first web applications.</p>
 
     <a class="card" href="./moebius/">
       <div class="card-top">
         <span class="app-title"><span class="mark">∞</span> möbius</span>
-        <span class="pill">PWA · EN / DE / IT</span>
+        <span class="pill" id="home-pill">PWA · EN / DE / IT</span>
       </div>
-      <p class="card-desc">
+      <p class="card-desc" id="home-desc">
         100% local athlete weekly training schedule, PDF plan reader, recovery window finder, and rule-based assistant.
       </p>
-      <span class="card-link">Open /moebius →</span>
+      <span class="card-link" id="home-cta">Open /moebius →</span>
     </a>
   </main>
 </body>
