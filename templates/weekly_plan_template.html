@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>möbius — Printable Weekly Plan PDF Template</title>
+  <style>
+    @page {
+      size: A4 landscape;
+      margin: 10mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Helvetica, Arial, sans-serif;
+      color: #141923;
+      background: #f3f5f8;
+    }
+
+    .guide {
+      max-width: 1080px;
+      margin: 0 auto 16px;
+      background: #ffffff;
+      border: 1px solid #dde2ec;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .guide strong {
+      color: #1d55e8;
+    }
+
+    .sheet {
+      max-width: 1080px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 18px 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(16, 20, 29, 0.06);
+    }
+
+    .plan-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+    }
+
+    .plan-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .plan-meta {
+      font-size: 13px;
+      color: #525b6c;
+    }
+
+    table.week-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    table.week-table th,
+    table.week-table td {
+      border: 1px solid #aeb7c6;
+      vertical-align: top;
+      padding: 8px 7px;
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    table.week-table th {
+      background: #f0f2f6;
+      padding: 8px 7px;
+    }
+
+    .day-name {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #141923;
+    }
+
+    .day-date {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: #525b6c;
+      margin-top: 2px;
+    }
+
+    tr.morning-row td {
+      height: 195px;
+      border-bottom: 2px solid #5d6778;
+    }
+
+    tr.afternoon-row td {
+      height: 170px;
+    }
+
+    .entry {
+      margin-bottom: 13px;
+    }
+
+    .entry:last-child {
+      margin-bottom: 0;
+    }
+
+    .time {
+      font-weight: 700;
+    }
+
+    /* Optional semantic text colors recognized by moebius/pdf_parser.py */
+    .c-match  { color: #d42638; } /* Match or travel */
+    .c-indiv  { color: #1d55e8; } /* Physio / individual */
+    .c-club   { color: #c2610a; } /* Press / media / club */
+    .c-u23    { color: #7a33c7; } /* U23 / Primavera */
+    .c-off    { color: #0a7d56; } /* Day off */
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .sheet {
+        box-shadow: none;
+        padding: 0;
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="guide no-print">
+    <strong>Editable Weekly Plan Template (EN · DE · IT):</strong>
+    Click any text inside the sheet below to edit dates, times, or sessions directly in your browser, then press
+    <strong>Ctrl+P</strong> (or <strong>Cmd+P</strong>) and choose <strong>Save as PDF</strong> (Landscape, Background graphics enabled).
+    <br>
+    <em>Parser rules:</em> Keep the 7 columns (<code>Monday..Sunday</code> / <code>Montag..Sonntag</code> / <code>Lunedì..Domenica</code>) with
+    <code>DD.MM.YYYY</code> dates underneath, put the time on the first line of each block (e.g. <code>10:30</code>, <code>10:30–12:00</code>, <code>03:30 PM</code>, or <code>10:30 Uhr</code>) and the session title right below it. Leave a blank gap (<code>.entry</code> margin) between separate events, and do not place footer text underneath the table.
+  </div>
+
+  <div class="sheet" contenteditable="true" spellcheck="false">
+    <div class="plan-header">
+      <h1 class="plan-title">FIRST TEAM WEEKLY PLAN — CW 50</h1>
+      <div class="plan-meta">Season 2026/27 · 07.12.2026 – 13.12.2026</div>
+    </div>
+
+    <table class="week-table">
+      <thead>
+        <tr>
+          <th><span class="day-name">Monday</span><span class="day-date">07.12.2026</span></th>
+          <th><span class="day-name">Tuesday</span><span class="day-date">08.12.2026</span></th>
+          <th><span class="day-name">Wednesday</span><span class="day-date">09.12.2026</span></th>
+          <th><span class="day-name">Thursday</span><span class="day-date">10.12.2026</span></th>
+          <th><span class="day-name">Friday</span><span class="day-date">11.12.2026</span></th>
+          <th><span class="day-name">Saturday</span><span class="day-date">12.12.2026</span></th>
+          <th><span class="day-name">Sunday</span><span class="day-date">13.12.2026</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <!-- Morning Row (above horizontal divider) -->
+        <tr class="morning-row">
+          <td>
+            <div class="entry"><div class="time">09:30</div><div>Activation</div></div>
+            <div class="entry"><div class="time">10:00</div><div>Video Briefing</div></div>
+            <div class="entry"><div class="time">10:30</div><div>Pitch Training</div><div>Pitch 1</div></div>
+            <div class="entry"><div class="time">12:30</div><div>Team Lunch</div></div>
+          </td>
+          <td>
+            <div class="entry"><div class="time">09:45</div><div>Gym Strength</div></div>
+            <div class="entry"><div class="time">11:00</div><div>Pitch Training</div></div>
+            <div class="entry"><div class="time">12:45</div><div>Team Lunch</div></div>
+          </td>
+          <td>
+            <div class="entry c-off"><div>Day Off</div></div>
+          </td>
+          <td>
+            <div class="entry"><div class="time">10:30</div><div>Tactical Training</div><div>Meet: 09:45</div></div>
+            <div class="entry"><div class="time">12:30</div><div>Team Lunch</div></div>
+          </td>
+          <td>
+            <div class="entry"><div class="time">10:30</div><div>Activation</div></div>
+            <div class="entry"><div class="time">11:00</div><div>Final Pitch Session</div></div>
+            <div class="entry"><div class="time">12:30</div><div>Team Lunch</div></div>
+          </td>
+          <td>
+            <div class="entry"><div class="time">10:30</div><div>Activation</div></div>
+            <div class="entry"><div class="time">11:30</div><div>Pre-Match Brunch</div></div>
+          </td>
+          <td>
+            <div class="entry"><div class="time">10:00</div><div>Recovery Run</div></div>
+            <div class="entry c-indiv"><div class="time">11:00</div><div>Physio &amp; Rehab</div></div>
+          </td>
+        </tr>
+
+        <!-- Afternoon Row (below horizontal divider) -->
+        <tr class="afternoon-row">
+          <td>
+            <div class="entry c-indiv"><div>Physio Treatment</div></div>
+          </td>
+          <td>
+            <div class="entry c-indiv"><div class="time">15:00</div><div>Individual Session</div></div>
+          </td>
+          <td></td>
+          <td>
+            <div class="entry c-club"><div class="time">14:00</div><div>Press Conference</div></div>
+          </td>
+          <td>
+            <div class="entry c-match"><div class="time">16:00</div><div>Bus Departure Hotel</div></div>
+          </td>
+          <td>
+            <div class="entry c-match"><div class="time">15:30</div><div>Athletic Club (H)</div><div>Meet: 13:45</div></div>
+            <div class="entry c-u23"><div class="time">14:00</div><div>U23 vs. North FC</div></div>
+          </td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

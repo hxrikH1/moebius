@@ -1,0 +1,114 @@
+"""End-to-end verification of the GitHub Pages serverless PWA bundle (`docs/`) via Node.js."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+
+import pytest
+
+from moebius import config
+
+DOCS_DIR = os.path.join(config.ROOT_DIR, "docs")
+
+
+def test_github_pages_static_bundle_completeness():
+    required = [
+        "CNAME",
+        ".nojekyll",
+        "index.html",
+        "style.css",
+        "db.js",
+        "engine.js",
+        "pdf-parser.js",
+        "app.js",
+        "sw.js",
+        "manifest.webmanifest",
+        "icon-180.png",
+        "icon-192.png",
+        "icon-512.png",
+        "icon-maskable-512.png",
+        "vendor/pdf.min.mjs",
+        "vendor/pdf.worker.mjs",
+        "templates/weekly_plan_template_en.pdf",
+        "templates/weekly_plan_template_it.pdf",
+        "templates/weekly_plan_template_de.pdf",
+    ]
+    for rel in required:
+        full = os.path.join(DOCS_DIR, rel)
+        assert os.path.isfile(full), f"Missing GitHub Pages asset: {rel}"
+
+    with open(os.path.join(DOCS_DIR, "CNAME"), "r", encoding="utf-8") as f:
+        assert f.read().strip() == "komplexitaet.online"
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
+def test_client_side_js_pdf_parser_and_trilingual_engine():
+    js_test = r"""
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert';
+import { createRequire } from 'node:module';
+import * as pdfjsLib from './docs/vendor/pdf.min.mjs';
+
+const require = createRequire(import.meta.url);
+const DB = require('./docs/db.js');
+const E = require('./docs/engine.js');
+const PDF = require('./docs/pdf-parser.js');
+
+// 1. Parse EN, IT, and DE template PDFs 100% in JavaScript
+for (const lang of ['en', 'it', 'de']) {
+  const buf = fs.readFileSync(path.join('docs', 'templates', `weekly_plan_template_${lang}.pdf`));
+  const parsed = await PDF.parsePlanPdf(new Uint8Array(buf), pdfjsLib, E);
+  assert.strictEqual(parsed.monday, '2026-12-07', lang);
+  assert.strictEqual(parsed.iso_week, 50, lang);
+  assert.strictEqual(parsed.season, '2026/27', lang);
+  assert.deepStrictEqual(parsed.warnings, [], `Warnings in ${lang}: ${JSON.stringify(parsed.warnings)}`);
+  assert.ok(parsed.events.length >= 18, `Too few events in ${lang}`);
+
+  const thu = parsed.events.filter(e => e.date === '2026-12-10');
+  assert.strictEqual(thu[0].meet, '09:45', `${lang} meet time`);
+  assert.ok(thu.some(e => e.category === 'club' && e.half_day === 'afternoon'), `${lang} afternoon club`);
+
+  const sat = parsed.events.filter(e => e.date === '2026-12-12');
+  assert.ok(sat.some(e => e.category === 'match' && e.meet === '13:45'), `${lang} match`);
+  assert.ok(sat.some(e => e.category === 'u23'), `${lang} u23`);
+}
+
+// 2. Test Trilingual Chat Engine (EN, DE, IT) + Recurrence + Backup + iCal
+await DB.init();
+const rEn = E.interpretChat('Tomorrow 10 to 11 recovery run', [], '2026-12-07', 540, { ...DB.DEFAULT_SETTINGS, language: 'en' });
+assert.strictEqual(rEn.action.type, 'event');
+assert.strictEqual(rEn.action.event.date, '2026-12-08');
+
+const rDe = E.interpretChat('Jeden Dienstag 19:00 Yoga', [], '2026-12-07', 540, { ...DB.DEFAULT_SETTINGS, language: 'de' });
+assert.strictEqual(rDe.action.type, 'series');
+assert.strictEqual(rDe.action.events.length, 4);
+
+const rIt = E.interpretChat('Domani dalle 15 alle 16:30 fisioterapia', [], '2026-12-07', 540, { ...DB.DEFAULT_SETTINGS, language: 'it' });
+assert.strictEqual(rIt.action.type, 'event');
+assert.strictEqual(rIt.action.event.start, '15:00');
+assert.strictEqual(rIt.action.event.end, '16:30');
+
+const created = await DB.createEvent({ ...rIt.action.event, category: 'personal', source: 'personal' });
+const ics = E.exportIcs(DB.listEvents(), 'möbius');
+assert.ok(ics.includes('BEGIN:VCALENDAR') && ics.includes('Fisioterapia'));
+
+const snap = DB.exportBackup();
+await DB.resetAll();
+assert.strictEqual(DB.listEvents().length, 0);
+await DB.importBackup(snap);
+assert.strictEqual(DB.listEvents().length, 1);
+assert.strictEqual(DB.listEvents()[0].id, created.id);
+console.log('ALL_JS_CHECKS_PASSED');
+"""
+    proc = subprocess.run(
+        ["node", "--input-type=module", "-e", js_test],
+        cwd=config.ROOT_DIR,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert proc.returncode == 0, f"Node test failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert "ALL_JS_CHECKS_PASSED" in proc.stdout
