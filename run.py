@@ -29,7 +29,7 @@ def main() -> None:
 
     cloud = is_cloud_deployment()
     default_host = "0.0.0.0" if cloud else "127.0.0.1"
-    default_port = int(os.environ.get("PORT", "8740"))
+    default_port = int(os.environ.get("PORT", "8080" if cloud else "8740"))
 
     parser = argparse.ArgumentParser(description="Start the möbius PWA & Paddle Billing server.")
     parser.add_argument(
@@ -75,8 +75,16 @@ def main() -> None:
 
     import uvicorn
 
-    print(f"[möbius] 100% local mode active on http://{bind_host}:{args.port} (storage={chosen_engine})")
-    uvicorn.run("moebius.main:app", host=bind_host, port=args.port, reload=False)
+    mode_label = "cloud mode" if cloud else "100% local mode"
+    print(f"[möbius] {mode_label} active on http://{bind_host}:{args.port} (storage={chosen_engine})")
+    uvicorn.run(
+        "moebius.main:app",
+        host=bind_host,
+        port=args.port,
+        reload=False,
+        proxy_headers=cloud,
+        forwarded_allow_ips="*" if cloud else "127.0.0.1",
+    )
 
 
 if __name__ == "__main__":

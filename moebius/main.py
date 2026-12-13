@@ -107,8 +107,8 @@ app.add_middleware(
     secret_key=load_or_create_session_secret(),
     session_cookie="moebius_session",
     max_age=400 * 86400,
-    same_site="strict",
-    https_only=False,
+    same_site="lax",
+    https_only=config.is_cloud_deployment(),
 )
 
 
