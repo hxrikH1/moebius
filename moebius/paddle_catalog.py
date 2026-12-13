@@ -337,31 +337,81 @@ def provision_catalog(client: PaddleSandboxClient) -> Dict[str, Any]:
 
 
 def sync_price_ids_to_billing_js(price_ids: Dict[str, str], billing_js_path: Optional[str] = None) -> bool:
-    """Write provisioned `pro_monthly` and `pro_annual` Price IDs into `docs/moebius/billing.js`."""
-    target = billing_js_path or os.path.join(config.ROOT_DIR, "docs", "moebius", "billing.js")
+    """Write provisioned Standard & Pro Price IDs into `docs/moebius/tiers.js` (or custom path)."""
+    target = billing_js_path or os.path.join(config.ROOT_DIR, "docs", "moebius", "tiers.js")
     if not os.path.isfile(target):
         return False
 
-    monthly_id = price_ids.get("pro_monthly", "")
-    annual_id = price_ids.get("pro_annual", "")
     with open(target, "r", encoding="utf-8") as f:
         text = f.read()
 
-    if monthly_id:
-        text = re.sub(r'(proMonthlyPriceId:\s*")[^"]*(")', rf"\g<1>{monthly_id}\2", text)
-        text = re.sub(r'(proPriceId:\s*")[^"]*(")', rf"\g<1>{monthly_id}\2", text)
-    if annual_id:
-        text = re.sub(r'(proAnnualPriceId:\s*")[^"]*(")', rf"\g<1>{annual_id}\2", text)
+    # Legacy billing.js format support + tiers.js format support
+    pro_m = price_ids.get("pro_monthly", "")
+    pro_y = price_ids.get("pro_annual", "")
+    std_m = price_ids.get("standard_monthly", "")
+    std_y = price_ids.get("standard_annual", "")
+
+    if "proMonthlyPriceId:" in text:
+        if pro_m:
+            text = re.sub(r'(proMonthlyPriceId:\s*")[^"]*(")', rf"\g<1>{pro_m}\2", text)
+            text = re.sub(r'(proPriceId:\s*")[^"]*(")', rf"\g<1>{pro_m}\2", text)
+        if pro_y:
+            text = re.sub(r'(proAnnualPriceId:\s*")[^"]*(")', rf"\g<1>{pro_y}\2", text)
+    else:
+        if std_m and std_y:
+            text = re.sub(
+                r'(name:\s*"Standard"[\s\S]*?priceId:\s*\{\s*month:\s*")[^"]*("[\s\S]*?year:\s*")[^"]*(")',
+                rf"\g<1>{std_m}\2{std_y}\3",
+                text,
+                count=1,
+            )
+        if pro_m and pro_y:
+            text = re.sub(
+                r'(name:\s*"Pro"[\s\S]*?priceId:\s*\{\s*month:\s*")[^"]*("[\s\S]*?year:\s*")[^"]*(")',
+                rf"\g<1>{pro_m}\2{pro_y}\3",
+                text,
+                count=1,
+            )
 
     with open(target, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
     return True
 
 
+def sync_paddle_env_js(target_path: Optional[str] = None, dotenv_path: Optional[str] = None) -> str:
+    """Generate `docs/moebius/paddle-env.js` strictly from `PADDLE_ENV` and `PADDLE_CLIENT_TOKEN`.
+
+    Fails loudly if either variable is unset or invalid; never reads or outputs `pdl_*` secret keys.
+    """
+    cfg = config.get_paddle_client_config(dotenv_path=dotenv_path)
+    out_path = target_path or os.path.join(config.ROOT_DIR, "docs", "moebius", "paddle-env.js")
+    payload = {
+        "environment": cfg["environment"],
+        "clientToken": cfg["clientToken"],
+        "countryCode": None,
+        "customerEmail": None,
+    }
+    js_content = (
+        "/* Auto-generated from .env by `python -m moebius.paddle_catalog --sync-env`.\n"
+        " * Contains ONLY public Paddle.js client config (never server-side API keys). */\n"
+        f"window.__MOEBIUS_PADDLE_ENV__ = {json.dumps(payload)};\n"
+    )
+    assert "pdl_" not in js_content, "Security violation: server API key prefix detected in client bundle."
+    with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(js_content)
+    return out_path
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Provision möbius catalog in Paddle Sandbox.")
     parser.add_argument("--sync-billing-js", action="store_true", help="Write Pro price IDs into docs/moebius/billing.js")
+    parser.add_argument("--sync-env", action="store_true", help="Generate docs/moebius/paddle-env.js from .env without calling Paddle API")
     args = parser.parse_args(argv)
+
+    if args.sync_env and not args.sync_billing_js:
+        written = sync_paddle_env_js()
+        print(f"Synced public Paddle client config to {written}")
+        return 0
 
     api_key = load_sandbox_api_key()
     if not api_key:
@@ -372,6 +422,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     summary = provision_catalog(client)
     if args.sync_billing_js:
         sync_price_ids_to_billing_js(summary["price_ids"])
+    if args.sync_env:
+        sync_paddle_env_js()
 
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     return 0

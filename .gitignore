@@ -8,4 +8,5 @@ data/
 .session_secret
 .env
 .env.*
+!.env.example
 trainingswoche/

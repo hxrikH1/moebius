@@ -130,17 +130,30 @@ async def local_security_gate(request: Request, call_next):
     if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.headers.get("x-moebius") != "1":
         return JSONResponse({"error": "Invalid request origin header."}, status_code=403)
 
+    is_paddle_page = request.url.path.startswith(("/pricing", "/welcome", "/moebius"))
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin" if is_paddle_page else "no-referrer"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Robots-Tag"] = "noindex, nofollow"
-    # Strict local-only CSP: zero external connections, scripts, fonts, or images allowed
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; "
-        "img-src 'self' data:; connect-src 'self'; manifest-src 'self'; "
-        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
-    )
+    if is_paddle_page:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' https://cloud.umami.is https://cdn.paddle.com https://public.profitwell.com; "
+            "frame-src https://buy.paddle.com https://sandbox-buy.paddle.com; "
+            "worker-src 'self' blob:; "
+            "style-src 'self' 'unsafe-inline' https://cdn.paddle.com; "
+            "img-src 'self' data: blob: https://*.paddle.com; "
+            "connect-src 'self' https://cloud.umami.is https://api-gateway.umami.dev https://*.umami.is https://*.umami.dev https://*.paddle.com; "
+            "manifest-src 'self'; object-src 'none'; base-uri 'self'"
+        )
+    else:
+        # Strict local-only CSP: zero external connections, scripts, fonts, or images allowed
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; "
+            "img-src 'self' data:; connect-src 'self'; manifest-src 'self'; "
+            "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
+        )
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
     elif request.url.path in ("/sw.js", "/manifest.webmanifest"):
@@ -325,6 +338,12 @@ class LoginIn(BaseModel):
 class PasswordChangeIn(BaseModel):
     current_password: str = Field(max_length=300)
     new_password: str = Field(min_length=8, max_length=300)
+
+
+class BillingCompleteIn(BaseModel):
+    tier: str = Field("pro", max_length=16)
+    transaction_id: Optional[str] = Field(None, max_length=64)
+    customer_email: Optional[str] = Field(None, max_length=190)
 
 
 # =====================================================================
@@ -904,7 +923,109 @@ def health(_con=Depends(db_session)):
     }
 
 
+# =====================================================================
+# Paddle Billing Pricing, Server Country Detection & Welcome Endpoints
+# =====================================================================
+
+DOCS_MOEBIUS_DIR = os.path.join(config.ROOT_DIR, "docs", "moebius")
+
+
+def _resolve_signed_in_email(request: Request) -> Optional[str]:
+    uid = request.session.get("uid")
+    ver = request.session.get("ver")
+    if uid:
+        user = db.get_user_by_id(int(uid))
+        if user and int(user.get("token_version", 1)) == int(ver or 0):
+            candidate = str(user.get("email") or user.get("username") or "").strip()
+            if "@" in candidate and "." in candidate.split("@", 1)[-1]:
+                return candidate
+    elif not config.REQUIRE_LOCAL_AUTH:
+        user = db.get_user_by_id(1)
+        if user:
+            candidate = str(user.get("email") or user.get("username") or "").strip()
+            if "@" in candidate and "." in candidate.split("@", 1)[-1]:
+                return candidate
+    return None
+
+
+def _build_paddle_runtime_payload(request: Request) -> Dict[str, Any]:
+    try:
+        paddle_cfg = config.get_paddle_client_config()
+    except RuntimeError as exc:
+        raise HTTPException(500, str(exc)) from exc
+    return {
+        "environment": paddle_cfg["environment"],
+        "clientToken": paddle_cfg["clientToken"],
+        "countryCode": billing.detect_country_from_headers(request.headers),
+        "customerEmail": _resolve_signed_in_email(request),
+        "serverMode": True,
+    }
+
+
+@app.get("/api/billing/config")
+def get_billing_config(request: Request, _con=Depends(db_session)):
+    return _build_paddle_runtime_payload(request)
+
+
+@app.get("/paddle-env.js")
+@app.get("/moebius/paddle-env.js")
+def dynamic_paddle_env_js(request: Request, _con=Depends(db_session)):
+    payload = _build_paddle_runtime_payload(request)
+    assert "pdl_" not in json.dumps(payload), "Server API key must never enter client response."
+    body = f"window.__MOEBIUS_PADDLE_ENV__ = {json.dumps(payload)};\n"
+    return Response(
+        content=body,
+        media_type="application/javascript; charset=utf-8",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/billing/complete")
+def complete_billing_checkout(
+    payload: BillingCompleteIn,
+    uid: int = Depends(current_user),
+    _con=Depends(db_session),
+):
+    tier = billing.normalize_tier(payload.tier)
+    db.set_user_tier(uid, tier, paddle_transaction_id=payload.transaction_id)
+    return {"ok": True, "tier": tier}
+
+
+@app.api_route("/pricing", methods=["GET", "HEAD"])
+@app.api_route("/pricing/", methods=["GET", "HEAD"])
+def pricing_page(request: Request, _con=Depends(db_session)):
+    # Fail loudly on the server if PADDLE_ENV or PADDLE_CLIENT_TOKEN is unset or mismatched
+    _build_paddle_runtime_payload(request)
+    path = os.path.join(DOCS_MOEBIUS_DIR, "pricing", "index.html")
+    with open(path, "r", encoding="utf-8") as f:
+        html = (
+            f.read()
+            .replace('href="../"', 'href="/"')
+            .replace('href="../', 'href="/moebius/')
+            .replace('src="../', 'src="/moebius/')
+            .replace('src="./pricing.js"', 'src="/moebius/pricing/pricing.js"')
+        )
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+
+@app.api_route("/welcome", methods=["GET", "HEAD"])
+@app.api_route("/welcome/", methods=["GET", "HEAD"])
+def welcome_page():
+    path = os.path.join(DOCS_MOEBIUS_DIR, "welcome", "index.html")
+    with open(path, "r", encoding="utf-8") as f:
+        html = (
+            f.read()
+            .replace('href="../"', 'href="/"')
+            .replace('href="../', 'href="/moebius/')
+            .replace('src="../', 'src="/moebius/')
+            .replace('src="./welcome.js"', 'src="/moebius/welcome/welcome.js"')
+        )
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+if os.path.isdir(DOCS_MOEBIUS_DIR):
+    app.mount("/moebius", StaticFiles(directory=DOCS_MOEBIUS_DIR, html=True), name="moebius_docs")
 
 
 @app.exception_handler(HTTPException)

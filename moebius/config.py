@@ -55,3 +55,71 @@ BACKUP_DIR = os.environ.get("MOEBIUS_BACKUP_DIR", os.path.join(DATA_DIR, "backup
 TIMEZONE = os.environ.get("MOEBIUS_TIMEZONE", "Europe/Berlin")
 
 MAX_PDF_BYTES = 10_000_000
+
+
+def _read_dotenv_vars(dotenv_path: str | None = None) -> dict[str, str]:
+    """Read key=value pairs from `.env` without printing or mutating unrelated globals."""
+    path = dotenv_path or os.path.join(ROOT_DIR, ".env")
+    values: dict[str, str] = {}
+    if not os.path.isfile(path):
+        return values
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            for raw in f:
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                values[k.strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return values
+
+
+def get_paddle_client_config(dotenv_path: str | None = None) -> dict[str, str]:
+    """Load public Paddle.js config (`PADDLE_ENV`, `PADDLE_CLIENT_TOKEN`) strictly from env vars.
+
+    Fails loudly if either variable is missing, invalid, or mismatched (`sandbox` requires `test_`,
+    `production` requires `live_`). Never reads or returns server-side `pdl_*` secret API keys.
+    """
+    file_vars = _read_dotenv_vars(dotenv_path)
+    raw_env = os.environ.get("PADDLE_ENV")
+    if raw_env is None:
+        raw_env = file_vars.get("PADDLE_ENV")
+    raw_token = os.environ.get("PADDLE_CLIENT_TOKEN")
+    if raw_token is None:
+        raw_token = file_vars.get("PADDLE_CLIENT_TOKEN")
+
+    env_val = (raw_env or "").strip().lower()
+    token_val = (raw_token or "").strip()
+
+    if not env_val:
+        raise RuntimeError(
+            "PADDLE_ENV is not set. Explicitly set PADDLE_ENV=sandbox or PADDLE_ENV=production in .env."
+        )
+    if env_val not in ("sandbox", "production"):
+        raise RuntimeError(
+            f"Invalid PADDLE_ENV='{raw_env}'. Must be 'sandbox' or 'production'."
+        )
+    if not token_val:
+        raise RuntimeError(
+            "PADDLE_CLIENT_TOKEN is not set. Set your public client-side token (test_... or live_...) in .env."
+        )
+    if token_val.startswith("pdl_"):
+        raise RuntimeError(
+            "Refusing to expose a secret server-side API key (pdl_*) as PADDLE_CLIENT_TOKEN."
+        )
+    if env_val == "sandbox" and not token_val.startswith("test_"):
+        raise RuntimeError(
+            "PADDLE_ENV is 'sandbox', so PADDLE_CLIENT_TOKEN must start with 'test_'."
+        )
+    if env_val == "production" and not token_val.startswith("live_"):
+        raise RuntimeError(
+            "PADDLE_ENV is 'production', so PADDLE_CLIENT_TOKEN must start with 'live_'."
+        )
+
+    return {
+        "environment": env_val,
+        "clientToken": token_val,
+    }
+

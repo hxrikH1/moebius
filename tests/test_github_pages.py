@@ -47,11 +47,17 @@ def test_github_pages_root_and_moebius_subpage_completeness():
     required_subpage = [
         "index.html",
         "style.css",
+        "paddle-env.js",
+        "tiers.js",
         "db.js",
         "engine.js",
         "pdf-parser.js",
         "billing.js",
         "app.js",
+        "pricing/index.html",
+        "pricing/pricing.js",
+        "welcome/index.html",
+        "welcome/welcome.js",
         "sw.js",
         "manifest.webmanifest",
         "icon-180.png",
@@ -68,6 +74,16 @@ def test_github_pages_root_and_moebius_subpage_completeness():
         full = os.path.join(SUBPAGE_DIR, rel)
         assert os.path.isfile(full), f"Missing /moebius/ subpage asset: {rel}"
 
+    # Verify zero server-side API keys (`pdl_`) and zero frontend price math in pricing.js
+    for rel in ("paddle-env.js", "tiers.js", "billing.js", "pricing/pricing.js", "welcome/welcome.js"):
+        with open(os.path.join(SUBPAGE_DIR, rel), "r", encoding="utf-8") as f:
+            txt = f.read()
+            assert "pdl_sdbx_" not in txt and "pdl_live_" not in txt
+    with open(os.path.join(SUBPAGE_DIR, "pricing", "pricing.js"), "r", encoding="utf-8") as f:
+        pricing_src = f.read()
+        assert "Intl.NumberFormat" not in pricing_src
+        assert "formattedTotals" in pricing_src
+
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
 def test_client_side_js_pdf_parser_and_trilingual_engine():
@@ -82,7 +98,17 @@ const require = createRequire(import.meta.url);
 const DB = require('./docs/moebius/db.js');
 const E = require('./docs/moebius/engine.js');
 const PDF = require('./docs/moebius/pdf-parser.js');
+const { TIERS } = require('./docs/moebius/tiers.js');
+globalThis.MOEBIUS_TIERS = TIERS;
 const BILL = require('./docs/moebius/billing.js');
+
+// Verify fail-loudly when __MOEBIUS_PADDLE_ENV__ is missing
+assert.throws(() => BILL.getEnvConfig(), /missing/);
+globalThis.__MOEBIUS_PADDLE_ENV__ = { environment: 'sandbox', clientToken: 'test_6f5fe2b208786ebca39536996f9', countryCode: 'OTHERS' };
+assert.strictEqual(BILL.getEnvConfig().countryCode, null);
+assert.strictEqual(TIERS.length, 2);
+assert.strictEqual(BILL.resolvePriceId('month', 'Pro'), 'pri_01m9qxwd57dsbptvasnt80kbbn');
+assert.strictEqual(BILL.resolvePriceId('year', 'Pro'), 'pri_01m9qxwdnmnxasr3r4n94rjqmq');
 
 // 1. Parse EN, IT, and DE template PDFs 100% in JavaScript
 for (const lang of ['en', 'it', 'de']) {

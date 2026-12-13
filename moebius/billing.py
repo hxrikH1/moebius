@@ -94,6 +94,39 @@ CATEGORY_ALIASES = {
     "meeting": "team",
 }
 
+COUNTRY_HEADER_CANDIDATES = (
+    "x-vercel-ip-country",
+    "cf-ipcountry",
+    "cloudfront-viewer-country",
+    "x-appengine-country",
+    "x-country-code",
+)
+INVALID_COUNTRY_SENTINELS = {"XX", "ZZ", "T1", "AA", "OTHERS", "UNKNOWN"}
+ISO_COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
+
+
+def detect_country_from_headers(headers: Any) -> Optional[str]:
+    """Extract a valid ISO 3166-1 alpha-2 country code from edge/proxy request headers.
+
+    Returns `None` when absent or when an internal/unknown sentinel (e.g. 'XX', 'T1', 'OTHERS')
+    is present so `Paddle.PricePreview()` auto-detects location from the visitor's IP.
+    """
+    if not headers:
+        return None
+    getter = getattr(headers, "get", None)
+    if not callable(getter):
+        return None
+    for header_name in COUNTRY_HEADER_CANDIDATES:
+        raw = getter(header_name) or getter(header_name.upper())
+        if not raw:
+            continue
+        candidate = str(raw).strip().upper()
+        if candidate in INVALID_COUNTRY_SENTINELS:
+            continue
+        if ISO_COUNTRY_RE.match(candidate):
+            return candidate
+    return None
+
 
 def apply_pdf_profile(events: List[Dict[str, Any]], profile: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Apply a Pro custom PDF profile (keyword -> category overrides and auto-mute rules)."""

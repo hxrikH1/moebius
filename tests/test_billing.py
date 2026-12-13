@@ -202,3 +202,70 @@ def test_api_standard_vs_pro_gating(client):
     assert "BEGIN:VALARM" in pro_ics.text
     assert "TRIGGER:-PT15M" in pro_ics.text
     assert "Cryo Recovery" in pro_ics.text
+
+
+def test_fail_loudly_paddle_env_and_country_header_detection(client, monkeypatch, tmp_path):
+    from moebius import auth, config
+
+    # 1. Server-side country header detection
+    assert billing.detect_country_from_headers({}) is None
+    assert billing.detect_country_from_headers({"x-vercel-ip-country": "gb"}) == "GB"
+    assert billing.detect_country_from_headers({"cf-ipcountry": "US"}) == "US"
+    # Sentinels must NEVER be passed to Paddle as country codes
+    assert billing.detect_country_from_headers({"x-vercel-ip-country": "OTHERS"}) is None
+    assert billing.detect_country_from_headers({"cf-ipcountry": "XX"}) is None
+    assert billing.detect_country_from_headers({"cf-ipcountry": "T1"}) is None
+
+    # 2. Fail loudly when PADDLE_ENV or PADDLE_CLIENT_TOKEN is unset or mismatched
+    empty_env = tmp_path / "empty.env"
+    empty_env.write_text("", encoding="utf-8")
+    monkeypatch.delenv("PADDLE_ENV", raising=False)
+    monkeypatch.delenv("PADDLE_CLIENT_TOKEN", raising=False)
+
+    import pytest
+    with pytest.raises(RuntimeError, match="PADDLE_ENV is not set"):
+        config.get_paddle_client_config(str(empty_env))
+
+    monkeypatch.setenv("PADDLE_ENV", "sandbox")
+    with pytest.raises(RuntimeError, match="PADDLE_CLIENT_TOKEN is not set"):
+        config.get_paddle_client_config(str(empty_env))
+
+    # Mismatched live_ token in sandbox or server pdl_ secret must fail loudly
+    monkeypatch.setenv("PADDLE_CLIENT_TOKEN", "live_wrong_env_token")
+    with pytest.raises(RuntimeError, match="must start with 'test_'"):
+        config.get_paddle_client_config(str(empty_env))
+
+    monkeypatch.setenv("PADDLE_CLIENT_TOKEN", "pdl_sdbx_apikey_secret")
+    with pytest.raises(RuntimeError, match="Refusing to expose a secret server-side API key"):
+        config.get_paddle_client_config(str(empty_env))
+
+    # Valid sandbox configuration succeeds and /pricing + /welcome render cleanly
+    monkeypatch.setenv("PADDLE_ENV", "sandbox")
+    monkeypatch.setenv("PADDLE_CLIENT_TOKEN", "test_6f5fe2b208786ebca39536996f9")
+
+    res_no_country = client.get("/api/billing/config")
+    assert res_no_country.status_code == 200
+    assert res_no_country.json()["countryCode"] is None
+    assert res_no_country.json()["environment"] == "sandbox"
+
+    res_gb = client.get("/api/billing/config", headers={"x-vercel-ip-country": "GB"})
+    assert res_gb.status_code == 200
+    assert res_gb.json()["countryCode"] == "GB"
+
+    res_others = client.get("/api/billing/config", headers={"x-vercel-ip-country": "OTHERS"})
+    assert res_others.json()["countryCode"] is None
+
+    assert client.get("/pricing").status_code == 200
+    assert client.get("/welcome?plan=pro").status_code == 200
+
+    # Signed-in user email prefill
+    config.REQUIRE_LOCAL_AUTH = True
+    db.create_user("athlete@komplexitaet.online", "Athlete", auth.hash_password("secret1234"))
+    login_res = client.post(
+        "/api/auth/login",
+        json={"username": "athlete@komplexitaet.online", "password": "secret1234"},
+    )
+    assert login_res.status_code == 200
+    cfg_logged_in = client.get("/api/billing/config").json()
+    assert cfg_logged_in["customerEmail"] == "athlete@komplexitaet.online"
+

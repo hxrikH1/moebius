@@ -1885,6 +1885,15 @@
           t("checkoutMonthlyBtn")
         ),
         el(
+          "a",
+          {
+            href: "./pricing/",
+            cls: "btn-secondary",
+            style: { "margin-top": "8px", display: "inline-flex", "justify-content": "center", "align-items": "center", "text-decoration": "none" }
+          },
+          "View Localized Pricing Page →"
+        ),
+        el(
           "form",
           {
             style: { "margin-top": "14px" },
