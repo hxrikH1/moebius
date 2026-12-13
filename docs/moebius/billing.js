@@ -62,11 +62,16 @@
       ISO_COUNTRY_RE.test(rawCountry)
     ) ? rawCountry : null;
 
+    var rawCustomerId = cfg.paddleCustomerId ? String(cfg.paddleCustomerId).trim() : "";
+    // Paddle Retain requires a `ctm_...` Paddle Customer ID — never an internal user ID or email
+    var validPaddleCustomerId = /^ctm_[0-9a-z]+$/i.test(rawCustomerId) ? rawCustomerId : null;
+
     return {
       environment: env,
       clientToken: token,
       countryCode: validCountry,
       customerEmail: cfg.customerEmail ? String(cfg.customerEmail).trim() : null,
+      paddleCustomerId: validPaddleCustomerId,
       userId: cfg.userId ? Number(cfg.userId) : null,
       serverMode: Boolean(cfg.serverMode)
     };
@@ -131,9 +136,13 @@
           return;
         }
         try {
-          window.Paddle.Environment.set(cfg.environment);
+          // Live production is Paddle.js default; only set environment explicitly when testing in sandbox
+          if (cfg.environment === "sandbox") {
+            window.Paddle.Environment.set("sandbox");
+          }
           window.Paddle.Initialize({
             token: cfg.clientToken,
+            pwCustomer: cfg.paddleCustomerId ? { id: cfg.paddleCustomerId } : {},
             eventCallback: function (ev) {
               if (ev && ev.name === "checkout.completed" && ev.data) {
                 var items = (ev.data.items || []);

@@ -144,7 +144,7 @@ async def local_security_gate(request: Request, call_next):
     if not is_webhook and request.method in ("POST", "PUT", "PATCH", "DELETE") and request.headers.get("x-moebius") != "1":
         return JSONResponse({"error": "Invalid request origin header."}, status_code=403)
 
-    is_paddle_page = request.url.path.startswith(("/pricing", "/welcome", "/account", "/moebius"))
+    is_paddle_page = request.url.path.startswith(("/pricing", "/welcome", "/account", "/moebius", "/terms", "/privacy", "/refund"))
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin" if is_paddle_page else "no-referrer"
@@ -1003,6 +1003,20 @@ def _resolve_signed_in_email(request: Request) -> Optional[str]:
     return None
 
 
+def _resolve_signed_in_paddle_customer_id(request: Request, signed_user: Optional[Dict[str, Any]]) -> Optional[str]:
+    """Return the authenticated user's `ctm_...` Paddle Customer ID for Paddle Retain (`pwCustomer`)."""
+    if not signed_user or not request.session.get("uid"):
+        return None
+    cid = str(signed_user.get("paddle_customer_id") or "").strip()
+    if not cid:
+        uname = str(signed_user.get("username") or "").strip().lower()
+        if "@" in uname:
+            matched = db.get_customer_by_email(uname)
+            if matched:
+                cid = str(matched.get("customer_id") or "").strip()
+    return cid if cid.startswith("ctm_") else None
+
+
 def _build_paddle_runtime_payload(request: Request) -> Dict[str, Any]:
     try:
         paddle_cfg = config.get_paddle_client_config()
@@ -1014,6 +1028,7 @@ def _build_paddle_runtime_payload(request: Request) -> Dict[str, Any]:
         "clientToken": paddle_cfg["clientToken"],
         "countryCode": billing.detect_country_from_headers(request.headers),
         "customerEmail": _resolve_signed_in_email(request),
+        "paddleCustomerId": _resolve_signed_in_paddle_customer_id(request, signed_user),
         "userId": int(signed_user["id"]) if signed_user and request.session.get("uid") else None,
         "serverMode": True,
     }
@@ -1084,9 +1099,29 @@ def welcome_page():
 # Paddle Webhook Fulfillment & Authenticated Self-Service Customer Portal
 # =====================================================================
 
+def _resolve_webhook_source_ip(request: Request) -> str:
+    """Extract the connecting source IP behind Fly.io / Cloudflare edge proxies or direct socket."""
+    for hdr in ("fly-client-ip", "cf-connecting-ip"):
+        val = (request.headers.get(hdr) or "").strip()
+        if val:
+            return val
+    xff = (request.headers.get("x-forwarded-for") or "").strip()
+    if xff:
+        return xff.split(",")[0].strip()
+    return (request.client.host if request.client else "").strip()
+
+
 @app.post("/api/webhooks/paddle")
 async def paddle_webhook(request: Request):
-    """Receive Paddle webhooks, verify `Paddle-Signature` against RAW bytes FIRST, and mirror state."""
+    """Receive Paddle webhooks, enforce Paddle `/ips` allowlist + RAW `Paddle-Signature`, and mirror state."""
+    enforce_ips = config.is_cloud_deployment() or os.environ.get("MOEBIUS_ENFORCE_WEBHOOK_IPS") == "1"
+    if enforce_ips:
+        source_ip = _resolve_webhook_source_ip(request)
+        allowed = await asyncio.to_thread(paddle_fulfillment.is_allowed_paddle_webhook_ip, source_ip)
+        if not allowed:
+            log.warning("Rejected Paddle webhook from non-allowlisted IP: %s", source_ip)
+            return JSONResponse({"error": "Forbidden webhook source IP."}, status_code=403)
+
     raw_body = await request.body()
     headers = dict(request.headers)
 
@@ -1188,6 +1223,40 @@ def account_page():
             .replace('src="./account.js"', 'src="/moebius/account/account.js"')
         )
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+
+def _serve_legal_doc(slug: str) -> HTMLResponse:
+    path = os.path.join(config.ROOT_DIR, "docs", slug, "index.html")
+    if not os.path.isfile(path):
+        raise HTTPException(404, "Page not found.")
+    with open(path, "r", encoding="utf-8") as f:
+        return HTMLResponse(f.read(), headers={"Cache-Control": "public, max-age=300"})
+
+
+@app.api_route("/terms", methods=["GET", "HEAD"])
+@app.api_route("/terms/", methods=["GET", "HEAD"])
+def terms_page():
+    return _serve_legal_doc("terms")
+
+
+@app.api_route("/privacy", methods=["GET", "HEAD"])
+@app.api_route("/privacy/", methods=["GET", "HEAD"])
+def privacy_page():
+    return _serve_legal_doc("privacy")
+
+
+@app.api_route("/refund", methods=["GET", "HEAD"])
+@app.api_route("/refund/", methods=["GET", "HEAD"])
+def refund_page():
+    return _serve_legal_doc("refund")
+
+
+@app.api_route("/logo.svg", methods=["GET", "HEAD"])
+def root_logo_svg():
+    logo_path = os.path.join(config.ROOT_DIR, "docs", "logo.svg")
+    if os.path.isfile(logo_path):
+        return FileResponse(logo_path, media_type="image/svg+xml")
+    raise HTTPException(404, "Not found.")
 
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")

@@ -67,8 +67,8 @@
       proFeat2: "Custom Club PDF Template Profiles (keyword rules & auto-mute)",
       proFeat3: "Batch Multi-Week .ics Export with category filters & VALARM alerts",
       proTrialBadge: "7-day free trial included · localized GBP / USD / AUD pricing at checkout",
-      checkoutAnnualBtn: "Start 7-Day Free Trial — Annual (€50/yr · Save €10)",
-      checkoutMonthlyBtn: "Start 7-Day Free Trial — Monthly (€5/mo)",
+      checkoutAnnualBtn: "Start 7-Day Free Trial — Annual (2 months free)",
+      checkoutMonthlyBtn: "Start 7-Day Free Trial — Monthly",
       checkoutBtn: "Upgrade to möbius Pro (Paddle)",
       restoreTxnLbl: "Already upgraded? Enter Paddle Transaction ID (txn_...)",
       restoreTxnBtn: "Activate Pro Receipt",
@@ -146,8 +146,8 @@
       proFeat2: "Eigene PDF-Vereinsprofile (Begriffsregeln & Auto-Ausblenden)",
       proFeat3: "Mehrwochen-.ics-Export mit Filtern & Kalender-Wecker (VALARM)",
       proTrialBadge: "Inkl. 7 Tage kostenlos testen · lokale Preise an der Kasse",
-      checkoutAnnualBtn: "7 Tage gratis testen — Jährlich (50 €/Jahr · 10 € sparen)",
-      checkoutMonthlyBtn: "7 Tage gratis testen — Monatlich (5 €/Monat)",
+      checkoutAnnualBtn: "7 Tage gratis testen — Jährlich (2 Monate gratis)",
+      checkoutMonthlyBtn: "7 Tage gratis testen — Monatlich",
       checkoutBtn: "Auf möbius Pro upgraden (Paddle)",
       restoreTxnLbl: "Schon gekauft? Paddle-Transaktions-ID eingeben (txn_...)",
       restoreTxnBtn: "Pro-Beleg aktivieren",
@@ -225,8 +225,8 @@
       proFeat2: "Profili PDF Club Personalizzati (regole parole chiave e auto-mute)",
       proFeat3: "Export .ics Multi-Settimana con filtri e avvisi nativi (VALARM)",
       proTrialBadge: "7 giorni di prova gratuita inclusi · valuta locale al checkout",
-      checkoutAnnualBtn: "Prova 7 Giorni Gratis — Annuale (50 €/anno · Risparmi 10 €)",
-      checkoutMonthlyBtn: "Prova 7 Giorni Gratis — Mensile (5 €/mese)",
+      checkoutAnnualBtn: "Prova 7 Giorni Gratis — Annuale (2 mesi gratis)",
+      checkoutMonthlyBtn: "Prova 7 Giorni Gratis — Mensile",
       checkoutBtn: "Passa a möbius Pro (Paddle)",
       restoreTxnLbl: "Già acquistato? Inserisci ID Transazione Paddle (txn_...)",
       restoreTxnBtn: "Attiva ricevuta Pro",
@@ -1918,7 +1918,19 @@
       );
     }
 
-    openSheet(t("proSheetTitle"), el("div", null, bodyNodes));
+      bodyNodes.push(
+        el(
+          "div",
+          { cls: "legal-footer", style: { "margin-top": "12px", "padding-bottom": "0" } },
+          el("span", null, "© REHFORM"),
+          el("a", { href: "/terms/" }, "Terms"),
+          el("a", { href: "/privacy/" }, "Privacy"),
+          el("a", { href: "/refund/" }, "Refund"),
+          el("a", { href: "mailto:contact@rehform.pro" }, "contact@rehform.pro")
+        )
+      );
+
+      openSheet(t("proSheetTitle"), el("div", null, bodyNodes));
   }
 
   function openPdfProfilesSheet() {

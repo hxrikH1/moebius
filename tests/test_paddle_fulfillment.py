@@ -282,3 +282,118 @@ def test_authenticated_customer_portal_session_minting(client, monkeypatch):
     assert acct_info["tier"] == "pro"
     assert acct_info["has_paddle_customer"] is True
     assert acct_info["subscriptions"][0]["subscription_id"] == "sub_01realsubid"
+
+    # 6. Paddle Retain `pwCustomer`: `/api/billing/config` returns `paddleCustomerId: 'ctm_...'` when signed in
+    monkeypatch.setenv("PADDLE_ENV", "production")
+    monkeypatch.setenv("PADDLE_CLIENT_TOKEN", "live_01testclienttoken123456789")
+    rt_cfg = client.get("/api/billing/config").json()
+    assert rt_cfg["environment"] == "production"
+    assert rt_cfg["paddleCustomerId"] == "ctm_01realserverid"
+
+
+def test_dynamic_paddle_webhook_ip_allowlist_and_live_migration(client, monkeypatch, tmp_path):
+    from moebius import paddle_catalog
+
+    paddle_fulfillment.clear_webhook_ip_cache()
+
+    fake_ips_payload = {
+        "data": {
+            "ipv4_cidrs": [
+                "34.237.3.244/32",
+                "34.195.105.136/32",
+            ]
+        }
+    }
+    monkeypatch.setattr(paddle_fulfillment, "_default_ips_fetcher", lambda url: fake_ips_payload)
+    monkeypatch.setenv("PADDLE_ENV", "production")
+    monkeypatch.setenv("PADDLE_CLIENT_TOKEN", "live_01testclienttoken123456789")
+    monkeypatch.setenv("PADDLE_WEBHOOK_SECRET", WEBHOOK_SECRET)
+    monkeypatch.setenv("MOEBIUS_ENFORCE_WEBHOOK_IPS", "1")
+
+    raw = json.dumps(
+        {
+            "event_type": "customer.created",
+            "occurred_at": "2026-12-13T17:00:00Z",
+            "data": {"id": "ctm_01liveallow", "email": "live@komplexitaet.online"},
+        }
+    ).encode("utf-8")
+    sig = _sign_raw_webhook(raw)
+
+    # Non-Paddle source IP rejected with 403
+    blocked = client.post(
+        "/api/webhooks/paddle",
+        content=raw,
+        headers={
+            "Paddle-Signature": sig,
+            "Fly-Client-IP": "203.0.113.42",
+            "Content-Type": "application/json",
+        },
+    )
+    assert blocked.status_code == 403
+
+    # Official Paddle `/ips` CIDR IP accepted with 200
+    allowed = client.post(
+        "/api/webhooks/paddle",
+        content=raw,
+        headers={
+            "Paddle-Signature": sig,
+            "Fly-Client-IP": "34.237.3.244",
+            "Content-Type": "application/json",
+        },
+    )
+    assert allowed.status_code == 200
+    assert db.get_customer("ctm_01liveallow")["email"] == "live@komplexitaet.online"
+
+    # Test Sandbox -> Live catalog migration + codebase ID replacement
+    sbx_data = {
+        "products": [
+            {"id": "pro_sbx_std", "name": "möbius Standard", "tax_category": "standard", "description": "Free", "custom_data": {"moebius_plan_key": "standard"}},
+            {"id": "pro_sbx_junk", "name": "Temp Test Junk", "tax_category": "standard", "description": "Skip me", "custom_data": {}},
+            {"id": "pro_sbx_pro", "name": "möbius Pro", "tax_category": "standard", "description": "Pro", "custom_data": {"moebius_plan_key": "pro"}},
+        ],
+        "prices": {
+            "pro_sbx_std": [{"id": "pri_sbx_std_m", "name": "Standard Monthly", "description": "Free", "unit_price": {"amount": "0", "currency_code": "EUR"}, "custom_data": {"moebius_price_key": "standard_monthly"}}],
+            "pro_sbx_pro": [{"id": "pri_sbx_pro_m", "name": "Pro Monthly", "description": "Pro", "unit_price": {"amount": "500", "currency_code": "EUR"}, "trial_period": {"interval": "day", "frequency": 7, "requires_payment_method": True}, "custom_data": {"moebius_price_key": "pro_monthly"}}],
+        },
+    }
+    live_created_prods = []
+    live_created_prices = []
+
+    def sbx_transport(method, url, key, payload=None):
+        if "/products" in url:
+            return 200, {"data": sbx_data["products"]}
+        if "/prices" in url:
+            pid = url.split("product_id=")[1].split("&")[0]
+            return 200, {"data": sbx_data["prices"].get(pid, [])}
+        if "/discounts" in url:
+            return 200, {"data": []}
+        raise AssertionError(url)
+
+    def live_transport(method, url, key, payload=None):
+        if method == "GET":
+            return 200, {"data": []}
+        if method == "POST" and url.endswith("/products"):
+            rec = dict(payload, id=f"pro_live_{len(live_created_prods) + 1}")
+            live_created_prods.append(rec)
+            return 201, {"data": rec}
+        if method == "POST" and url.endswith("/prices"):
+            rec = dict(payload, id=f"pri_live_{len(live_created_prices) + 1}")
+            live_created_prices.append(rec)
+            return 201, {"data": rec}
+        raise AssertionError(url)
+
+    src = paddle_catalog.PaddleApiClient("pdl_sdbx_apikey_mock", paddle_catalog.SANDBOX_API_BASE, sbx_transport)
+    dst = paddle_catalog.PaddleApiClient("pdl_live_apikey_mock", paddle_catalog.LIVE_API_BASE, live_transport)
+    mig = paddle_catalog.migrate_catalog_between_clients(src, dst)
+
+    # Junk product skipped; Standard & Pro migrated cleanly
+    assert "pro_sbx_junk" not in mig["id_mapping"]
+    assert mig["id_mapping"]["pro_sbx_std"] == "pro_live_1"
+    assert mig["id_mapping"]["pro_sbx_pro"] == "pro_live_2"
+    assert mig["id_mapping"]["pri_sbx_pro_m"] == "pri_live_2"
+
+    sample_tiers = tmp_path / "tiers.js"
+    sample_tiers.write_text('month: "pri_sbx_pro_m"', encoding="utf-8")
+    paddle_catalog.replace_catalog_ids_across_codebase(mig["id_mapping"], [str(sample_tiers)])
+    assert 'month: "pri_live_2"' in sample_tiers.read_text(encoding="utf-8")
+

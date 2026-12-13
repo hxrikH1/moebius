@@ -192,6 +192,30 @@
       font-weight: 600;
       color: var(--blue);
     }
+
+    .site-footer {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 16px;
+      font-size: 13px;
+      color: var(--subtle);
+    }
+
+    .site-footer a {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .site-footer a:hover {
+      color: var(--blue);
+      text-decoration: underline;
+    }
   </style>
 </head>
 <body>
@@ -235,6 +259,15 @@
       </p>
       <span class="card-link" id="home-cta">Open /moebius →</span>
     </a>
+
+    <footer class="site-footer" aria-label="Legal and support">
+      <span>© REHFORM</span>
+      <a href="./moebius/pricing/">Pricing</a>
+      <a href="./terms/">Terms</a>
+      <a href="./privacy/">Privacy</a>
+      <a href="./refund/">Refund Policy</a>
+      <a href="mailto:contact@rehform.pro">contact@rehform.pro</a>
+    </footer>
   </main>
 </body>
 </html>

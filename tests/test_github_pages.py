@@ -84,6 +84,35 @@ def test_github_pages_root_and_moebius_subpage_completeness():
         assert "Intl.NumberFormat" not in pricing_src
         assert "formattedTotals" in pricing_src
 
+    # Verify public legal pages (/terms, /privacy, /refund) and 1-click contact@rehform.pro footer links
+    for slug, expected_terms in (
+        ("terms", ("REHFORM", "Paddle", "mailto:contact@rehform.pro")),
+        ("privacy", ("REHFORM", "IndexedDB", "Paddle", "mailto:contact@rehform.pro")),
+        ("refund", ("REHFORM", "14", "7-day", "mailto:contact@rehform.pro")),
+    ):
+        legal_path = os.path.join(DOCS_DIR, slug, "index.html")
+        assert os.path.isfile(legal_path), f"Missing legal page: docs/{slug}/index.html"
+        with open(legal_path, "r", encoding="utf-8") as f:
+            legal_html = f.read()
+        for needle in expected_terms:
+            assert needle.lower() in legal_html.lower(), f"Missing {needle!r} in docs/{slug}/index.html"
+
+    footer_pages = [
+        os.path.join(DOCS_DIR, "index.html"),
+        os.path.join(SUBPAGE_DIR, "index.html"),
+        os.path.join(SUBPAGE_DIR, "pricing", "index.html"),
+        os.path.join(SUBPAGE_DIR, "welcome", "index.html"),
+        os.path.join(SUBPAGE_DIR, "account", "index.html"),
+    ]
+    for page_path in footer_pages:
+        with open(page_path, "r", encoding="utf-8") as f:
+            html = f.read()
+        assert "REHFORM" in html, f"Missing REHFORM in {page_path}"
+        assert "mailto:contact@rehform.pro" in html, f"Missing support mailto in {page_path}"
+        assert "terms/" in html, f"Missing /terms link in {page_path}"
+        assert "privacy/" in html, f"Missing /privacy link in {page_path}"
+        assert "refund/" in html, f"Missing /refund link in {page_path}"
+
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js not installed")
 def test_client_side_js_pdf_parser_and_trilingual_engine():
@@ -107,8 +136,23 @@ assert.throws(() => BILL.getEnvConfig(), /missing/);
 globalThis.__MOEBIUS_PADDLE_ENV__ = { environment: 'sandbox', clientToken: 'test_6f5fe2b208786ebca39536996f9', countryCode: 'OTHERS' };
 assert.strictEqual(BILL.getEnvConfig().countryCode, null);
 assert.strictEqual(TIERS.length, 2);
-assert.strictEqual(BILL.resolvePriceId('month', 'Pro'), 'pri_01m9qxwd57dsbptvasnt80kbbn');
-assert.strictEqual(BILL.resolvePriceId('year', 'Pro'), 'pri_01m9qxwdnmnxasr3r4n94rjqmq');
+assert.strictEqual(BILL.resolvePriceId('month', 'Pro'), TIERS[1].priceId.month);
+assert.strictEqual(BILL.resolvePriceId('year', 'Pro'), TIERS[1].priceId.year);
+
+// Verify Paddle Retain pwCustomer accepts ONLY `ctm_...` IDs (rejects internal IDs or emails)
+globalThis.__MOEBIUS_PADDLE_ENV__ = {
+  environment: 'production',
+  clientToken: 'live_6f5fe2b208786ebca39536996f9',
+  paddleCustomerId: 'athlete@komplexitaet.online'
+};
+assert.strictEqual(BILL.getEnvConfig().paddleCustomerId, null);
+
+globalThis.__MOEBIUS_PADDLE_ENV__ = {
+  environment: 'production',
+  clientToken: 'live_6f5fe2b208786ebca39536996f9',
+  paddleCustomerId: 'ctm_01m9r3e7rpsgrf1yts1v0j7ytz'
+};
+assert.strictEqual(BILL.getEnvConfig().paddleCustomerId, 'ctm_01m9r3e7rpsgrf1yts1v0j7ytz');
 
 // 1. Parse EN, IT, and DE template PDFs 100% in JavaScript
 for (const lang of ['en', 'it', 'de']) {

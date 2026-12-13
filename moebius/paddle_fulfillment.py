@@ -16,9 +16,12 @@ Implements:
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
-from typing import Any, Callable, Dict, List, Mapping, Optional
+import time
+import urllib.request
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from paddle_billing import Client, Environment, Options
 from paddle_billing.Notifications import Secret, Verifier
@@ -47,6 +50,82 @@ SUBSCRIPTION_EVENTS = {
 TRANSACTION_EVENTS = {
     "transaction.completed",
 }
+
+PADDLE_IPS_ENDPOINTS = {
+    "production": "https://api.paddle.com/ips",
+    "sandbox": "https://sandbox-api.paddle.com/ips",
+}
+_webhook_ip_cache: Dict[str, Tuple[float, List[Any]]] = {}
+
+
+def _default_ips_fetcher(url: str) -> Dict[str, Any]:
+    req = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "User-Agent": "moebius-paddle-ip-allowlist/1.0"},
+        method="GET",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def clear_webhook_ip_cache() -> None:
+    _webhook_ip_cache.clear()
+
+
+def fetch_paddle_webhook_networks(
+    environment: str = "production",
+    fetcher: Optional[Callable[[str], Dict[str, Any]]] = None,
+    ttl_seconds: int = 3600,
+) -> List[Any]:
+    """Fetch Paddle's current live (or sandbox) webhook source CIDRs dynamically from `/ips`.
+
+    Never hard-codes IP addresses — `https://api.paddle.com/ips` (`data.ipv4_cidrs`) is the
+    authoritative source of truth, cached in memory for `ttl_seconds`.
+    """
+    env_key = "sandbox" if (environment or "").strip().lower() == "sandbox" else "production"
+    now = time.time()
+    cached = _webhook_ip_cache.get(env_key)
+    if cached and (now - cached[0]) < ttl_seconds:
+        return cached[1]
+
+    url = PADDLE_IPS_ENDPOINTS[env_key]
+    fetch_fn = fetcher or _default_ips_fetcher
+    try:
+        body = fetch_fn(url)
+        data = (body.get("data") or {}) if isinstance(body, dict) else {}
+        cidrs = list(data.get("ipv4_cidrs") or []) + list(data.get("ipv6_cidrs") or [])
+        networks = [ipaddress.ip_network(str(c).strip(), strict=False) for c in cidrs if str(c).strip()]
+        if networks:
+            _webhook_ip_cache[env_key] = (now, networks)
+            return networks
+    except Exception as exc:
+        log.warning("Failed refreshing Paddle webhook IPs from %s: %s", url, exc)
+        if cached:
+            return cached[1]
+    return []
+
+
+def is_allowed_paddle_webhook_ip(
+    client_ip: Optional[str],
+    environment: Optional[str] = None,
+    fetcher: Optional[Callable[[str], Dict[str, Any]]] = None,
+) -> bool:
+    """Return True iff `client_ip` belongs to Paddle's dynamically fetched `/ips` CIDR list."""
+    if not client_ip:
+        return False
+    try:
+        addr = ipaddress.ip_address(client_ip.strip())
+    except ValueError:
+        return False
+
+    if environment is None:
+        try:
+            environment = config.get_paddle_client_config()["environment"]
+        except RuntimeError:
+            environment = "production"
+
+    networks = fetch_paddle_webhook_networks(environment=environment, fetcher=fetcher)
+    return any(addr in net for net in networks)
 
 
 class WebhookVerificationError(Exception):

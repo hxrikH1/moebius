@@ -22,8 +22,8 @@
         "Single-week load bar & single-week .ics export"
       ],
       priceId: {
-        month: "pri_01m9qxwc6fs72p9d0q4haga0cg",
-        year: "pri_01m9qxwce89nv3ps2bvswmngy9"
+        month: "pri_01m9r4ntj9d1a9jg0zz7t147wr",
+        year: "pri_01m9r4ntbdj6t86bzshzvw743e"
       }
     },
     {
@@ -36,8 +36,8 @@
         "Batch Multi-Week .ics Export with category filters & VALARM alerts"
       ],
       priceId: {
-        month: "pri_01m9qxwd57dsbptvasnt80kbbn",
-        year: "pri_01m9qxwdnmnxasr3r4n94rjqmq"
+        month: "pri_01m9r4nsha8zy8y2yqaer2ynnp",
+        year: "pri_01m9r4nsb8m6v56bhvpadajsv6"
       }
     }
   ];

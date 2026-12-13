@@ -269,3 +269,24 @@ def test_fail_loudly_paddle_env_and_country_header_detection(client, monkeypatch
     cfg_logged_in = client.get("/api/billing/config").json()
     assert cfg_logged_in["customerEmail"] == "athlete@komplexitaet.online"
 
+
+def test_public_legal_and_contact_routes(client, monkeypatch):
+    monkeypatch.setenv("PADDLE_ENV", "production")
+    monkeypatch.setenv("PADDLE_CLIENT_TOKEN", "live_65373522d4213603150efd218a5")
+
+    for route in ("/terms", "/terms/", "/privacy", "/privacy/", "/refund", "/refund/"):
+        res = client.get(route)
+        assert res.status_code == 200, f"{route} returned {res.status_code}"
+        assert "REHFORM" in res.text
+        assert "mailto:contact@rehform.pro" in res.text
+
+    for page_route in ("/", "/pricing"):
+        res = client.get(page_route)
+        assert res.status_code == 200
+        assert "REHFORM" in res.text
+        assert "mailto:contact@rehform.pro" in res.text
+        assert "/terms" in res.text
+        assert "/privacy" in res.text
+        assert "/refund" in res.text
+
+

@@ -27,8 +27,8 @@ PRO_FEATURES = {
 # Scheduled changes (e.g. scheduled_change_action='cancel' or 'pause') do NOT revoke access early;
 # access is revoked only when `status` transitions to 'paused' or 'canceled'.
 ACCESS_GRANTING_STATUSES = {"active", "trialing", "past_due"}
-FREE_STANDARD_PRODUCT_IDS = {"pro_01m9qxwbq4pcn0xmvjwmkc0k5x"}
-FREE_STANDARD_PRICE_IDS = {"pri_01m9qxwc6fs72p9d0q4haga0cg", "pri_01m9qxwce89nv3ps2bvswmngy9"}
+FREE_STANDARD_PRODUCT_IDS = {"pro_01m9r4nssjh1kqvk9r799aacap"}
+FREE_STANDARD_PRICE_IDS = {"pri_01m9r4ntj9d1a9jg0zz7t147wr", "pri_01m9r4ntbdj6t86bzshzvw743e"}
 
 
 def subscription_grants_pro_access(subscription: Optional[Dict[str, Any]]) -> bool:

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'">
+  <title>Privacy Policy — möbius (REHFORM)</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg">
+  <style>
+    :root {
+      --bg: #f3f5f8; --surface: #ffffff; --border: #dde2ec;
+      --ink: #10141d; --muted: #4f5869; --subtle: #6b7485; --blue: #1d55e8;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e121a; --surface: #171d29; --border: #2a3448;
+        --ink: #f1f4f9; --muted: #a1acc0; --subtle: #7a869e; --blue: #4c82ff;
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 32px 18px 64px; background: var(--bg); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+    }
+    main { max-width: 720px; margin: 0 auto; }
+    .nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; font-size: 14px; gap: 12px; flex-wrap: wrap; }
+    .nav a, a { color: var(--blue); text-decoration: none; font-weight: 600; }
+    .nav a:hover, a:hover { text-decoration: underline; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 28px 26px; box-shadow: 0 2px 10px rgba(16, 20, 29, 0.05);
+    }
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.02em; }
+    .meta { color: var(--subtle); font-size: 13px; margin: 0 0 22px; }
+    h2 { font-size: 17px; margin: 22px 0 8px; }
+    p, ul { color: var(--muted); font-size: 14.5px; margin: 0 0 12px; }
+    ul { padding-left: 20px; }
+    footer {
+      margin-top: 24px; text-align: center; font-size: 13px; color: var(--subtle);
+      display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav class="nav" aria-label="Legal navigation">
+      <a href="/">← komplexitaet.online</a>
+      <div style="display:flex; gap:14px; flex-wrap:wrap;">
+        <a href="/moebius/">möbius App</a>
+        <a href="/moebius/pricing/">Pricing</a>
+        <a href="/terms/">Terms</a>
+        <a href="/refund/">Refund Policy</a>
+      </div>
+    </nav>
+
+    <article class="card">
+      <h1>Privacy Policy</h1>
+      <p class="meta">Last updated: December 13, 2026 · Data Controller: <strong>REHFORM</strong></p>
+
+      <h2>1. Data Controller &amp; Contact</h2>
+      <p>
+        <strong>REHFORM</strong> operates <code>komplexitaet.online</code> and the <strong>möbius</strong> web
+        application. If you have any privacy questions or wish to exercise your data protection rights, contact us at
+        <a href="mailto:contact@rehform.pro">contact@rehform.pro</a>.
+      </p>
+
+      <h2>2. On-Device Local Storage of Schedule &amp; PDF Data</h2>
+      <p>
+        möbius is built on a privacy-first, local-storage architecture:
+      </p>
+      <ul>
+        <li><strong>In-Browser Processing:</strong> In the client-side PWA, weekly training PDFs you open are parsed directly inside your browser using self-hosted <code>pdf.js</code> and never uploaded to third-party AI services.</li>
+        <li><strong>Local Browser Storage (<code>IndexedDB</code> &amp; <code>localStorage</code>):</strong> Your parsed schedule events, personal entries, to-dos, language/theme preferences, and local Pro receipt state are stored directly on your device so the app works offline. You can clear or export this data at any time in <em>Settings</em>.</li>
+      </ul>
+
+      <h2>3. Account &amp; Paddle Billing Data</h2>
+      <p>
+        When you create an account or subscribe to <strong>möbius Pro</strong>, the following minimal data is processed
+        to fulfill your subscription and provide self-service billing management (GDPR Art. 6(1)(b) — performance of a contract):
+      </p>
+      <ul>
+        <li><strong>Account Credentials:</strong> Your email address, a salted PBKDF2-HMAC-SHA256 password hash, and a strictly necessary HTTP-only session cookie (<code>moebius_session</code>) used solely to keep you signed in.</li>
+        <li><strong>Paddle (Merchant of Record):</strong> Payments, tax/VAT calculation, invoicing, fraud prevention, and subscription renewals (including Paddle Retain) are processed by <strong>Paddle.com</strong> as our Merchant of Record in accordance with Paddle&rsquo;s Privacy Policy. REHFORM never receives or stores your raw credit card or bank details.</li>
+        <li><strong>Mirrored Subscription Metadata:</strong> Upon checkout and webhook delivery, our backend mirrors your Paddle Customer ID (<code>ctm_...</code>), billing email, Subscription ID (<code>sub_...</code>), Product/Price ID, and subscription status so we can unlock möbius Pro features and generate authenticated Paddle Customer Portal sessions.</li>
+      </ul>
+
+      <h2>4. Cookie-Free Aggregate Traffic Metrics</h2>
+      <p>
+        We use <strong>Umami Cloud</strong> to count anonymous, aggregate page visits and PWA installs. Umami does not
+        use tracking cookies, does not fingerprint devices across websites, and never receives any schedule titles,
+        PDF contents, or personal calendar data.
+      </p>
+
+      <h2>5. Data Retention &amp; Your Rights (GDPR / UK GDPR / CCPA)</h2>
+      <p>
+        Local browser data remains solely on your device until you clear site storage or delete plans inside the app.
+        Account and mirrored billing records are retained while your account/subscription is active and as required for
+        statutory tax and accounting records. Depending on your jurisdiction, you have the right to request access,
+        rectification, portability, restriction, or erasure of your personal data by emailing
+        <a href="mailto:contact@rehform.pro">contact@rehform.pro</a>.
+      </p>
+    </article>
+
+    <footer>
+      <span>© REHFORM</span>
+      <a href="/terms/">Terms</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/refund/">Refund Policy</a>
+      <a href="mailto:contact@rehform.pro">contact@rehform.pro</a>
+    </footer>
+  </main>
+</body>
+</html>

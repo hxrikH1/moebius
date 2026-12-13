@@ -1353,3 +1353,28 @@ svg.icon {
   line-height: 1.55;
 }
 
+/* Legal & Support Footer */
+.legal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 8px 16px 18px;
+  font-size: 12px;
+  color: var(--ink-subtle);
+  text-align: center;
+}
+
+.legal-footer a {
+  color: var(--ink-muted);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.legal-footer a:hover {
+  color: var(--blue);
+  text-decoration: underline;
+}
+
+
