@@ -25,6 +25,12 @@ def test_github_pages_root_and_moebius_subpage_completeness():
     with open(os.path.join(DOCS_DIR, "index.html"), "r", encoding="utf-8") as f:
         root_html = f.read()
         assert "./moebius/" in root_html
+        assert 'data-website-id="da000558-03a2-4d14-8da5-45f7fdf9e470"' in root_html
+
+    with open(os.path.join(SUBPAGE_DIR, "index.html"), "r", encoding="utf-8") as f:
+        pwa_html = f.read()
+        assert 'data-website-id="da000558-03a2-4d14-8da5-45f7fdf9e470"' in pwa_html
+        assert "api-gateway.umami.dev" in pwa_html
 
     required_subpage = [
         "index.html",

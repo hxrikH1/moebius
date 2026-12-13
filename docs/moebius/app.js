@@ -51,7 +51,7 @@
       notifyEach: "Notify before every sub-item", clubLead: "Club Lead (min)", persLead: "Personal Lead (min)",
       evePreview: "Evening tomorrow preview", eveTime: "Evening Preview Time",
       sunRemind: "Sunday PDF upload reminder", sunTime: "Sunday Reminder Time",
-      saveSettings: "Save Settings", allowBrowserNotif: "Allow Browser Notifications",
+      saveSettings: "Save Settings", installApp: "Install App on Device", allowBrowserNotif: "Allow Browser Notifications",
       testNotif: "Trigger Test Notification", downloadIcs: "Export Calendar (.ics)",
       exportJson: "Export Device Backup (.json)", importJson: "Restore Backup (.json)",
       newEntry: "New Personal Entry", editEntry: "Edit Entry", clubEvent: "Club Plan Event",
@@ -103,7 +103,7 @@
       notifyEach: "Vor jedem Einzeltermin erinnern", clubLead: "Vorlauf Verein (min)", persLead: "Vorlauf Eigenes (min)",
       evePreview: "Abendvorschau für morgen", eveTime: "Uhrzeit Abendvorschau",
       sunRemind: "Sonntags an Upload erinnern", sunTime: "Uhrzeit Sonntag",
-      saveSettings: "Einstellungen speichern", allowBrowserNotif: "Browser-Mitteilungen erlauben",
+      saveSettings: "Einstellungen speichern", installApp: "App auf Gerät installieren", allowBrowserNotif: "Browser-Mitteilungen erlauben",
       testNotif: "Test-Mitteilung anzeigen", downloadIcs: "Kalender exportieren (.ics)",
       exportJson: "Geräte-Backup speichern (.json)", importJson: "Backup wiederherstellen (.json)",
       newEntry: "Neuer eigener Eintrag", editEntry: "Eintrag ändern", clubEvent: "Vereinstermin",
@@ -155,7 +155,7 @@
       notifyEach: "Avvisa prima di ogni singolo evento", clubLead: "Preavviso Club (min)", persLead: "Preavviso Personale (min)",
       evePreview: "Anteprima serale per domani", eveTime: "Orario anteprima serale",
       sunRemind: "Promemoria domenicale PDF", sunTime: "Orario domenica",
-      saveSettings: "Salva Impostazioni", allowBrowserNotif: "Consenti notifiche del browser",
+      saveSettings: "Salva Impostazioni", installApp: "Installa App sul Dispositivo", allowBrowserNotif: "Consenti notifiche del browser",
       testNotif: "Mostra notifica di prova", downloadIcs: "Esporta Calendario (.ics)",
       exportJson: "Esporta Backup Dispositivo (.json)", importJson: "Ripristina Backup (.json)",
       newEntry: "Nuovo impegno personale", editEntry: "Modifica impegno", clubEvent: "Impegno del Club",
@@ -195,8 +195,80 @@
     showHidden: false,
     openCards: {},
     draftPlan: null,
-    openReviewDays: {}
+    openReviewDays: {},
+    installPrompt: null
   };
+
+  // Anonymous cookie-free Umami event helper (never transmits user schedule or PDF content)
+  function trackUmamiEvent(name, props) {
+    var send = function () {
+      try {
+        if (window.umami && typeof window.umami.track === "function") {
+          window.umami.track(name, props || undefined);
+          return true;
+        }
+      } catch (e) { /* ignore offline / adblock */ }
+      return false;
+    };
+    if (!send()) {
+      setTimeout(send, 1800);
+    }
+  }
+
+  function recordPwaInstallOnce(method) {
+    try {
+      if (localStorage.getItem("moebius-install-tracked") === "1") return;
+      localStorage.setItem("moebius-install-tracked", "1");
+    } catch (e) { /* ignore storage restrictions */ }
+    trackUmamiEvent("pwa-installed", { method: method });
+  }
+
+  function isStandaloneMode() {
+    return (
+      (window.navigator && window.navigator.standalone === true) ||
+      (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+    );
+  }
+
+  function setupPwaInstallTracking() {
+    window.addEventListener("beforeinstallprompt", function (ev) {
+      ev.preventDefault();
+      S.installPrompt = ev;
+      if (S.data) render();
+    });
+
+    window.addEventListener("appinstalled", function () {
+      S.installPrompt = null;
+      recordPwaInstallOnce("appinstalled");
+      if (S.data) render();
+    });
+
+    if (isStandaloneMode()) {
+      // Catches iOS Safari "Add to Home Screen" installs on first standalone launch
+      recordPwaInstallOnce("standalone-first-open");
+      try {
+        if (!sessionStorage.getItem("moebius-standalone-session")) {
+          sessionStorage.setItem("moebius-standalone-session", "1");
+          trackUmamiEvent("pwa-standalone-open");
+        }
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  function promptInstallApp() {
+    if (!S.installPrompt) return;
+    var p = S.installPrompt;
+    S.installPrompt = null;
+    p.prompt();
+    if (p.userChoice) {
+      p.userChoice.then(function (choice) {
+        if (choice && choice.outcome === "accepted") {
+          recordPwaInstallOnce("install-button");
+        }
+        render();
+      });
+    }
+  }
 
   var viewEl = document.getElementById("view");
   var tabbarEl = document.getElementById("tabbar");
@@ -613,6 +685,16 @@
     ];
 
     var hero = buildHeroCard(dayIso, cards, freeSlots);
+    if (S.installPrompt) {
+      nodes.push(
+        el(
+          "div",
+          { cls: "banner info" },
+          el("span", null, "möbius PWA"),
+          el("button", { type: "button", cls: "action-pill", onclick: promptInstallApp }, t("installApp"))
+        )
+      );
+    }
     if (hero) nodes.push(hero);
 
     var combined = [];
@@ -1239,6 +1321,7 @@
               S.openReviewDays = {};
               S.weekMonday = targetMon;
               S.tab = "week";
+              trackUmamiEvent("pdf-plan-saved");
               refreshState();
             });
         }
@@ -1562,6 +1645,9 @@
       el(
         "div",
         { style: { "margin-top": "14px", display: "flex", "flex-direction": "column", gap: "8px" } },
+        S.installPrompt
+          ? el("button", { type: "button", cls: "btn-primary", onclick: promptInstallApp }, t("installApp"))
+          : null,
         el("button", {
           type: "button",
           cls: "btn-secondary",
@@ -1609,6 +1695,7 @@
 
   function boot() {
     applyThemeAndLang(localStorage.getItem("moebius-theme") || "light", localStorage.getItem("moebius-lang") || "en");
+    setupPwaInstallTracking();
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(function () {});
     }
