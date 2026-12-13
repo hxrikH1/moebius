@@ -6,8 +6,77 @@ from __future__ import annotations
 import hashlib
 import hmac
 
-from moebius import billing, db
+from moebius import billing, db, paddle_catalog
 from tests.conftest import build_vector_plan_pdf
+
+
+def test_paddle_catalog_spec_savings_and_idempotent_provisioning(tmp_path):
+    # Verify all amounts are lowest-denomination integer strings ("500", "5000", "0", etc.)
+    for prod in paddle_catalog.CATALOG_SPEC:
+        for pr in prod["prices"]:
+            amt = pr["unit_price"]["amount"]
+            assert isinstance(amt, str) and amt.isdigit()
+            for ov in pr["unit_price_overrides"]:
+                ov_amt = ov["unit_price"]["amount"]
+                assert isinstance(ov_amt, str) and ov_amt.isdigit()
+
+    savings = {row["currency"]: row for row in paddle_catalog.compute_annual_savings()}
+    assert savings["EUR"]["saved_cents"] == 1000  # EUR 10.00 saved
+    assert savings["GBP"]["saved_cents"] == 900   # GBP 9.00 saved
+    assert savings["USD"]["saved_cents"] == 1100  # USD 11.00 saved
+    assert savings["AUD"]["saved_cents"] == 1700  # AUD 17.00 saved
+
+    # Mock Paddle Billing v1 Sandbox API transport and verify idempotency
+    store_products = []
+    store_prices = []
+
+    def fake_transport(method, url, api_key, payload=None):
+        assert api_key == "pdl_sdbx_apikey_mock"
+        if method == "GET" and "/products" in url:
+            return 200, {"data": list(store_products)}
+        if method == "GET" and "/prices" in url:
+            pid = url.split("product_id=")[1].split("&")[0]
+            return 200, {"data": [p for p in store_prices if p["product_id"] == pid]}
+        if method == "POST" and url.endswith("/products"):
+            rec = dict(payload, id=f"pro_01mock{len(store_products) + 1:02d}")
+            store_products.append(rec)
+            return 201, {"data": rec}
+        if method == "POST" and url.endswith("/prices"):
+            rec = dict(payload, id=f"pri_01mock{len(store_prices) + 1:02d}")
+            store_prices.append(rec)
+            return 201, {"data": rec}
+        raise AssertionError(f"Unexpected request: {method} {url}")
+
+    client = paddle_catalog.PaddleSandboxClient(
+        api_key="pdl_sdbx_apikey_mock",
+        transport=fake_transport,
+    )
+    first_run = paddle_catalog.provision_catalog(client)
+    assert len(first_run["products"]) == 2
+    assert len(store_products) == 2
+    assert len(store_prices) == 4  # Standard (monthly+annual) + Pro (monthly+annual)
+
+    # Verify Pro trials are 7 days
+    pro_out = next(p for p in first_run["products"] if p["key"] == "pro")
+    for pr in pro_out["prices"]:
+        assert pr["trial_period"] == {"interval": "day", "frequency": 7}
+
+    # Second run must be 100% idempotent (zero new products or prices created)
+    second_run = paddle_catalog.provision_catalog(client)
+    assert len(store_products) == 2
+    assert len(store_prices) == 4
+    assert second_run["price_ids"] == first_run["price_ids"]
+
+    # Verify sync_price_ids_to_billing_js updates proMonthlyPriceId & proAnnualPriceId
+    sample_js = tmp_path / "billing.js"
+    sample_js.write_text(
+        'proMonthlyPriceId: "",\nproAnnualPriceId: "",\nproPriceId: ""\n',
+        encoding="utf-8",
+    )
+    paddle_catalog.sync_price_ids_to_billing_js(first_run["price_ids"], str(sample_js))
+    updated = sample_js.read_text(encoding="utf-8")
+    assert first_run["price_ids"]["pro_monthly"] in updated
+    assert first_run["price_ids"]["pro_annual"] in updated
 
 
 def test_tier_feature_matrix():

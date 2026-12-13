@@ -1,0 +1,381 @@
+r"""Idempotent Paddle Billing v1 Sandbox Catalog Provisioner for möbius.
+
+Creates the complete `möbius Standard` and `möbius Pro` product & price catalog in
+Paddle Sandbox (`https://sandbox-api.paddle.com`), including:
+- `möbius Standard` — Free (`"0"` EUR + GB/US/AU overrides, monthly & annual)
+- `möbius Pro` — EUR 5.00/month (`"500"`) & EUR 50.00/year (`"5000"`), 7-day free trial,
+  plus PPP-adjusted country price overrides for UK (`GB`/GBP), USA (`US`/USD), and Australia (`AU`/AUD).
+
+Reads `PADDLE_SANDBOX_API_KEY` from `.env` or environment variables without ever printing secrets.
+
+Usage:
+    .\.venv\Scripts\python.exe -m moebius.paddle_catalog --sync-billing-js
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from moebius import config
+
+SANDBOX_API_BASE = "https://sandbox-api.paddle.com"
+
+# PPP-adjusted pricing matrix (lowest denomination integer strings per Paddle Billing spec)
+CATALOG_SPEC: List[Dict[str, Any]] = [
+    {
+        "key": "standard",
+        "name": "möbius Standard",
+        "tax_category": "standard",
+        "description": (
+            "Free 100% local weekly athlete PDF schedule parser (EN/DE/IT), "
+            "daily blocks, free recovery windows, rule-based chat, and single-week .ics export."
+        ),
+        "prices": [
+            {
+                "key": "standard_monthly",
+                "name": "Standard Monthly (Free)",
+                "description": "möbius Standard — Free (Monthly)",
+                "billing_cycle": {"interval": "month", "frequency": 1},
+                "trial_period": None,
+                "unit_price": {"amount": "0", "currency_code": "EUR"},
+                "unit_price_overrides": [
+                    {"country_codes": ["GB"], "unit_price": {"amount": "0", "currency_code": "GBP"}},
+                    {"country_codes": ["US"], "unit_price": {"amount": "0", "currency_code": "USD"}},
+                    {"country_codes": ["AU"], "unit_price": {"amount": "0", "currency_code": "AUD"}},
+                ],
+            },
+            {
+                "key": "standard_annual",
+                "name": "Standard Annual (Free)",
+                "description": "möbius Standard — Free (Annual)",
+                "billing_cycle": {"interval": "year", "frequency": 1},
+                "trial_period": None,
+                "unit_price": {"amount": "0", "currency_code": "EUR"},
+                "unit_price_overrides": [
+                    {"country_codes": ["GB"], "unit_price": {"amount": "0", "currency_code": "GBP"}},
+                    {"country_codes": ["US"], "unit_price": {"amount": "0", "currency_code": "USD"}},
+                    {"country_codes": ["AU"], "unit_price": {"amount": "0", "currency_code": "AUD"}},
+                ],
+            },
+        ],
+    },
+    {
+        "key": "pro",
+        "name": "möbius Pro",
+        "tax_category": "standard",
+        "description": (
+            "6-week training-load trend chart, custom club PDF template profiles, "
+            "and batch multi-week .ics calendar export with native VALARM alerts."
+        ),
+        "prices": [
+            {
+                "key": "pro_monthly",
+                "name": "Pro Monthly",
+                "description": "möbius Pro — Monthly (includes 7-day free trial)",
+                "billing_cycle": {"interval": "month", "frequency": 1},
+                "trial_period": {"interval": "day", "frequency": 7},
+                "unit_price": {"amount": "500", "currency_code": "EUR"},
+                "unit_price_overrides": [
+                    {"country_codes": ["GB"], "unit_price": {"amount": "450", "currency_code": "GBP"}},
+                    {"country_codes": ["US"], "unit_price": {"amount": "550", "currency_code": "USD"}},
+                    {"country_codes": ["AU"], "unit_price": {"amount": "850", "currency_code": "AUD"}},
+                ],
+            },
+            {
+                "key": "pro_annual",
+                "name": "Pro Annual",
+                "description": "möbius Pro — Annual (includes 7-day free trial, 2 months free)",
+                "billing_cycle": {"interval": "year", "frequency": 1},
+                "trial_period": {"interval": "day", "frequency": 7},
+                "unit_price": {"amount": "5000", "currency_code": "EUR"},
+                "unit_price_overrides": [
+                    {"country_codes": ["GB"], "unit_price": {"amount": "4500", "currency_code": "GBP"}},
+                    {"country_codes": ["US"], "unit_price": {"amount": "5500", "currency_code": "USD"}},
+                    {"country_codes": ["AU"], "unit_price": {"amount": "8500", "currency_code": "AUD"}},
+                ],
+            },
+        ],
+    },
+]
+
+
+def format_minor_units(amount_str: str, currency: str) -> str:
+    cents = int(amount_str)
+    return f"{currency} {cents / 100:.2f}"
+
+
+def compute_annual_savings() -> List[Dict[str, Any]]:
+    """Calculate annual savings (12 * monthly - annual) for base EUR and each country override."""
+    pro_spec = next(p for p in CATALOG_SPEC if p["key"] == "pro")
+    monthly = next(pr for pr in pro_spec["prices"] if pr["key"] == "pro_monthly")
+    annual = next(pr for pr in pro_spec["prices"] if pr["key"] == "pro_annual")
+
+    rows: List[Dict[str, Any]] = []
+
+    def _add_row(region: str, m_price: Dict[str, str], y_price: Dict[str, str]) -> None:
+        cur = m_price["currency_code"]
+        m_cents = int(m_price["amount"])
+        y_cents = int(y_price["amount"])
+        twelve_months = 12 * m_cents
+        saved_cents = twelve_months - y_cents
+        pct = round((saved_cents / twelve_months) * 100, 1) if twelve_months > 0 else 0.0
+        rows.append(
+            {
+                "region": region,
+                "currency": cur,
+                "monthly_amount": m_price["amount"],
+                "annual_amount": y_price["amount"],
+                "twelve_months_cents": twelve_months,
+                "saved_cents": saved_cents,
+                "saved_formatted": format_minor_units(str(saved_cents), cur),
+                "effective_monthly_formatted": format_minor_units(str(round(y_cents / 12)), cur),
+                "percent_saved": pct,
+            }
+        )
+
+    _add_row("Eurozone / Default (EUR)", monthly["unit_price"], annual["unit_price"])
+    y_overrides = {tuple(o["country_codes"]): o["unit_price"] for o in annual["unit_price_overrides"]}
+    labels = {("GB",): "United Kingdom (GB)", ("US",): "United States (US)", ("AU",): "Australia (AU)"}
+    for m_ov in monthly["unit_price_overrides"]:
+        cc = tuple(m_ov["country_codes"])
+        _add_row(labels.get(cc, ",".join(cc)), m_ov["unit_price"], y_overrides[cc])
+
+    return rows
+
+
+def load_sandbox_api_key(env_paths: Optional[List[str]] = None) -> Optional[str]:
+    """Load `PADDLE_SANDBOX_API_KEY` from environment or `.env` files without printing it."""
+    direct = os.environ.get("PADDLE_SANDBOX_API_KEY") or os.environ.get("PADDLE_API_KEY")
+    if direct and direct.strip():
+        return direct.strip()
+
+    candidates = env_paths or [
+        os.path.join(config.ROOT_DIR, ".env"),
+        os.path.expanduser("~/.env"),
+    ]
+    for path in candidates:
+        if not os.path.isfile(path):
+            continue
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                for raw_line in f:
+                    line = raw_line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    if k.strip() in ("PADDLE_SANDBOX_API_KEY", "PADDLE_API_KEY"):
+                        cleaned = v.strip().strip('"').strip("'")
+                        if cleaned:
+                            return cleaned
+        except OSError:
+            continue
+    return None
+
+
+def _default_transport(
+    method: str,
+    url: str,
+    api_key: str,
+    payload: Optional[Dict[str, Any]] = None,
+) -> Tuple[int, Dict[str, Any]]:
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Paddle-Version": "1",
+        "Accept": "application/json",
+        "User-Agent": "moebius-paddle-provisioner/1.0",
+    }
+    body_bytes: Optional[bytes] = None
+    if payload is not None:
+        body_bytes = json.dumps(payload).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+
+    req = urllib.request.Request(url, data=body_bytes, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=25) as resp:
+            raw = resp.read().decode("utf-8")
+            return resp.status, json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", errors="replace")
+        try:
+            parsed = json.loads(err_body)
+        except json.JSONDecodeError:
+            parsed = {"error": {"detail": err_body}}
+        return exc.code, parsed
+
+
+class PaddleSandboxClient:
+    def __init__(
+        self,
+        api_key: str,
+        base_url: str = SANDBOX_API_BASE,
+        transport: Callable[[str, str, str, Optional[Dict[str, Any]]], Tuple[int, Dict[str, Any]]] = _default_transport,
+    ):
+        if not api_key:
+            raise ValueError("Missing PADDLE_SANDBOX_API_KEY.")
+        if "sandbox-api.paddle.com" not in base_url:
+            raise ValueError("PaddleSandboxClient only targets https://sandbox-api.paddle.com.")
+        self._api_key = api_key
+        self._base_url = base_url.rstrip("/")
+        self._transport = transport
+
+    def _request(self, method: str, path: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        status, data = self._transport(method, f"{self._base_url}{path}", self._api_key, payload)
+        if status >= 400:
+            err = data.get("error") or data
+            raise RuntimeError(f"Paddle API {method} {path} failed (HTTP {status}): {json.dumps(err)}")
+        return data
+
+    def list_products(self) -> List[Dict[str, Any]]:
+        res = self._request("GET", "/products?status=active&per_page=100")
+        return list(res.get("data") or [])
+
+    def list_prices(self, product_id: str) -> List[Dict[str, Any]]:
+        q = urllib.parse.urlencode({"product_id": product_id, "status": "active", "per_page": "100"})
+        res = self._request("GET", f"/prices?{q}")
+        return list(res.get("data") or [])
+
+    def create_product(self, name: str, tax_category: str, description: str, custom_data: Dict[str, str]) -> Dict[str, Any]:
+        payload = {
+            "name": name,
+            "tax_category": tax_category,
+            "description": description,
+            "custom_data": custom_data,
+        }
+        return self._request("POST", "/products", payload)["data"]
+
+    def create_price(self, product_id: str, spec: Dict[str, Any]) -> Dict[str, Any]:
+        payload: Dict[str, Any] = {
+            "product_id": product_id,
+            "name": spec["name"],
+            "description": spec["description"],
+            "unit_price": spec["unit_price"],
+            "unit_price_overrides": spec["unit_price_overrides"],
+            "custom_data": {"moebius_price_key": spec["key"]},
+        }
+        if spec.get("billing_cycle"):
+            payload["billing_cycle"] = spec["billing_cycle"]
+        if spec.get("trial_period"):
+            payload["trial_period"] = spec["trial_period"]
+        return self._request("POST", "/prices", payload)["data"]
+
+
+def provision_catalog(client: PaddleSandboxClient) -> Dict[str, Any]:
+    """Idempotently create `möbius Standard` and `möbius Pro` products and prices in Sandbox."""
+    existing_products = client.list_products()
+    by_key_or_name: Dict[str, Dict[str, Any]] = {}
+    for prod in existing_products:
+        cdata = prod.get("custom_data") or {}
+        if isinstance(cdata, dict) and cdata.get("moebius_plan_key"):
+            by_key_or_name[cdata["moebius_plan_key"]] = prod
+        by_key_or_name[prod.get("name", "")] = prod
+
+    created_summary: Dict[str, Any] = {"products": [], "price_ids": {}}
+
+    for prod_spec in CATALOG_SPEC:
+        prod = by_key_or_name.get(prod_spec["key"]) or by_key_or_name.get(prod_spec["name"])
+        was_created = False
+        if not prod:
+            prod = client.create_product(
+                name=prod_spec["name"],
+                tax_category=prod_spec["tax_category"],
+                description=prod_spec["description"],
+                custom_data={"moebius_plan_key": prod_spec["key"]},
+            )
+            was_created = True
+
+        prod_id = prod["id"]
+        existing_prices = client.list_prices(prod_id)
+        prices_by_key: Dict[str, Dict[str, Any]] = {}
+        for pr in existing_prices:
+            pcdata = pr.get("custom_data") or {}
+            if isinstance(pcdata, dict) and pcdata.get("moebius_price_key"):
+                prices_by_key[pcdata["moebius_price_key"]] = pr
+            elif pr.get("name"):
+                prices_by_key[pr["name"]] = pr
+
+        out_prices: List[Dict[str, Any]] = []
+        for price_spec in prod_spec["prices"]:
+            pr = prices_by_key.get(price_spec["key"]) or prices_by_key.get(price_spec["name"])
+            pr_created = False
+            if not pr:
+                pr = client.create_price(prod_id, price_spec)
+                pr_created = True
+            created_summary["price_ids"][price_spec["key"]] = pr["id"]
+            out_prices.append(
+                {
+                    "key": price_spec["key"],
+                    "id": pr["id"],
+                    "name": pr.get("name") or price_spec["name"],
+                    "interval": (pr.get("billing_cycle") or {}).get("interval", "one_time"),
+                    "unit_price": pr.get("unit_price") or price_spec["unit_price"],
+                    "trial_period": pr.get("trial_period"),
+                    "unit_price_overrides": pr.get("unit_price_overrides") or price_spec["unit_price_overrides"],
+                    "created": pr_created,
+                }
+            )
+
+        created_summary["products"].append(
+            {
+                "key": prod_spec["key"],
+                "id": prod_id,
+                "name": prod.get("name") or prod_spec["name"],
+                "created": was_created,
+                "prices": out_prices,
+            }
+        )
+
+    created_summary["annual_savings"] = compute_annual_savings()
+    return created_summary
+
+
+def sync_price_ids_to_billing_js(price_ids: Dict[str, str], billing_js_path: Optional[str] = None) -> bool:
+    """Write provisioned `pro_monthly` and `pro_annual` Price IDs into `docs/moebius/billing.js`."""
+    target = billing_js_path or os.path.join(config.ROOT_DIR, "docs", "moebius", "billing.js")
+    if not os.path.isfile(target):
+        return False
+
+    monthly_id = price_ids.get("pro_monthly", "")
+    annual_id = price_ids.get("pro_annual", "")
+    with open(target, "r", encoding="utf-8") as f:
+        text = f.read()
+
+    if monthly_id:
+        text = re.sub(r'(proMonthlyPriceId:\s*")[^"]*(")', rf"\g<1>{monthly_id}\2", text)
+        text = re.sub(r'(proPriceId:\s*")[^"]*(")', rf"\g<1>{monthly_id}\2", text)
+    if annual_id:
+        text = re.sub(r'(proAnnualPriceId:\s*")[^"]*(")', rf"\g<1>{annual_id}\2", text)
+
+    with open(target, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    return True
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="Provision möbius catalog in Paddle Sandbox.")
+    parser.add_argument("--sync-billing-js", action="store_true", help="Write Pro price IDs into docs/moebius/billing.js")
+    args = parser.parse_args(argv)
+
+    api_key = load_sandbox_api_key()
+    if not api_key:
+        print("ERROR: PADDLE_SANDBOX_API_KEY not found in .env or environment.", file=sys.stderr)
+        return 2
+
+    client = PaddleSandboxClient(api_key=api_key)
+    summary = provision_catalog(client)
+    if args.sync_billing_js:
+        sync_price_ids_to_billing_js(summary["price_ids"])
+
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -10,9 +10,11 @@
   "use strict";
 
   var PADDLE_CONFIG = {
-    environment: "sandbox", // "sandbox" or "production"
-    clientToken: "",        // e.g. "test_7d279f61a34..." or "live_..."
-    proPriceId: ""          // e.g. "pri_01h8xyz..."
+    environment: "sandbox",   // "sandbox" or "production"
+    clientToken: "test_6f5fe2b208786ebca39536996f9", // Paddle Sandbox public client-side token
+    proMonthlyPriceId: "pri_01m9qxwd57dsbptvasnt80kbbn",    // e.g. "pri_01..." (EUR 5.00/mo + 7-day free trial)
+    proAnnualPriceId: "pri_01m9qxwdnmnxasr3r4n94rjqmq",     // e.g. "pri_01..." (EUR 50.00/yr + 7-day free trial, save EUR 10)
+    proPriceId: "pri_01m9qxwd57dsbptvasnt80kbbn"            // fallback single Price ID
   };
 
   var PRO_FEATURES = ["multi_week_load_chart", "custom_pdf_profiles", "batch_ics_export"];
@@ -21,12 +23,25 @@
   var _sdkPromise = null;
   var _onCheckoutSuccess = null;
 
-  function isConfigured() {
+  function resolvePriceId(cycle) {
+    if (cycle === "annual" && /^pri_/.test(PADDLE_CONFIG.proAnnualPriceId || "")) {
+      return PADDLE_CONFIG.proAnnualPriceId;
+    }
+    if (cycle === "monthly" && /^pri_/.test(PADDLE_CONFIG.proMonthlyPriceId || "")) {
+      return PADDLE_CONFIG.proMonthlyPriceId;
+    }
+    if (/^pri_/.test(PADDLE_CONFIG.proMonthlyPriceId || "")) return PADDLE_CONFIG.proMonthlyPriceId;
+    if (/^pri_/.test(PADDLE_CONFIG.proAnnualPriceId || "")) return PADDLE_CONFIG.proAnnualPriceId;
+    if (/^pri_/.test(PADDLE_CONFIG.proPriceId || "")) return PADDLE_CONFIG.proPriceId;
+    return "";
+  }
+
+  function isConfigured(cycle) {
+    var pid = resolvePriceId(cycle);
     return Boolean(
       PADDLE_CONFIG.clientToken &&
-      PADDLE_CONFIG.proPriceId &&
-      /^(test|live)_/.test(PADDLE_CONFIG.clientToken) &&
-      /^pri_/.test(PADDLE_CONFIG.proPriceId)
+      pid &&
+      /^(test|live)_/.test(PADDLE_CONFIG.clientToken)
     );
   }
 
@@ -89,9 +104,11 @@
   }
 
   function openCheckout(opts, onComplete) {
-    if (!isConfigured()) {
+    var cycle = (opts && opts.cycle) || "annual";
+    var priceId = resolvePriceId(cycle);
+    if (!isConfigured(cycle) || !priceId) {
       return Promise.reject(
-        new Error("Paddle Checkout is not configured yet. Add clientToken and proPriceId in docs/moebius/billing.js.")
+        new Error("Paddle Checkout is not configured yet. Add clientToken and Pro price IDs in docs/moebius/billing.js.")
       );
     }
     _onCheckoutSuccess = onComplete || null;
@@ -102,7 +119,7 @@
         locale: (opts && opts.locale) || "en"
       };
       var checkoutParams = {
-        items: [{ priceId: PADDLE_CONFIG.proPriceId, quantity: 1 }],
+        items: [{ priceId: priceId, quantity: 1 }],
         settings: settings
       };
       if (opts && opts.email) {
@@ -115,6 +132,7 @@
   var api = {
     PADDLE_CONFIG: PADDLE_CONFIG,
     PRO_FEATURES: PRO_FEATURES,
+    resolvePriceId: resolvePriceId,
     isConfigured: isConfigured,
     hasFeature: hasFeature,
     validateTransactionId: validateTransactionId,

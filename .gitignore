@@ -6,4 +6,6 @@ data/
 *.pem
 *.db
 .session_secret
+.env
+.env.*
 trainingswoche/

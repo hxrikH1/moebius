@@ -66,6 +66,9 @@
       proFeat1: "6-Week Training-Load Trend Chart (Club + Personal hours)",
       proFeat2: "Custom Club PDF Template Profiles (keyword rules & auto-mute)",
       proFeat3: "Batch Multi-Week .ics Export with category filters & VALARM alerts",
+      proTrialBadge: "7-day free trial included · localized GBP / USD / AUD pricing at checkout",
+      checkoutAnnualBtn: "Start 7-Day Free Trial — Annual (€50/yr · Save €10)",
+      checkoutMonthlyBtn: "Start 7-Day Free Trial — Monthly (€5/mo)",
       checkoutBtn: "Upgrade to möbius Pro (Paddle)",
       restoreTxnLbl: "Already upgraded? Enter Paddle Transaction ID (txn_...)",
       restoreTxnBtn: "Activate Pro Receipt",
@@ -142,6 +145,9 @@
       proFeat1: "6-Wochen-Belastungsverlauf (Verein + Eigenes im Vergleich)",
       proFeat2: "Eigene PDF-Vereinsprofile (Begriffsregeln & Auto-Ausblenden)",
       proFeat3: "Mehrwochen-.ics-Export mit Filtern & Kalender-Wecker (VALARM)",
+      proTrialBadge: "Inkl. 7 Tage kostenlos testen · lokale Preise an der Kasse",
+      checkoutAnnualBtn: "7 Tage gratis testen — Jährlich (50 €/Jahr · 10 € sparen)",
+      checkoutMonthlyBtn: "7 Tage gratis testen — Monatlich (5 €/Monat)",
       checkoutBtn: "Auf möbius Pro upgraden (Paddle)",
       restoreTxnLbl: "Schon gekauft? Paddle-Transaktions-ID eingeben (txn_...)",
       restoreTxnBtn: "Pro-Beleg aktivieren",
@@ -218,6 +224,9 @@
       proFeat1: "Grafico Carico su 6 Settimane (ore Club + Personali)",
       proFeat2: "Profili PDF Club Personalizzati (regole parole chiave e auto-mute)",
       proFeat3: "Export .ics Multi-Settimana con filtri e avvisi nativi (VALARM)",
+      proTrialBadge: "7 giorni di prova gratuita inclusi · valuta locale al checkout",
+      checkoutAnnualBtn: "Prova 7 Giorni Gratis — Annuale (50 €/anno · Risparmi 10 €)",
+      checkoutMonthlyBtn: "Prova 7 Giorni Gratis — Mensile (5 €/mese)",
       checkoutBtn: "Passa a möbius Pro (Paddle)",
       restoreTxnLbl: "Già acquistato? Inserisci ID Transazione Paddle (txn_...)",
       restoreTxnBtn: "Attiva ricevuta Pro",
@@ -1803,6 +1812,7 @@
         "div",
         { cls: "tier-box featured" },
         el("h3", null, t("proDescTitle"), el("span", { cls: "tier-badge is-pro" }, t("tierPro"))),
+        el("p", { style: { margin: "0 0 8px", "font-size": "12px", color: "var(--blue)", "font-weight": "600" } }, t("proTrialBadge")),
         el(
           "ul",
           { cls: "tier-list" },
@@ -1840,27 +1850,39 @@
         )
       );
     } else {
+      var launchPlanCheckout = function (cycle) {
+        var curTheme = document.documentElement.getAttribute("data-theme") || "light";
+        BILL.openCheckout({ cycle: cycle, theme: curTheme, locale: curLang() }, function (receipt) {
+          DB.activatePro(Object.assign({}, receipt, { plan_cycle: cycle })).then(function () {
+            trackUmamiEvent("pro-upgraded", { source: "paddle", cycle: cycle });
+            closeSheet();
+            showToast(t("proActiveMsg"));
+            refreshState();
+          });
+        }).catch(function (err) {
+          showToast(err && err.message ? err.message : "Paddle Checkout unavailable.");
+        });
+      };
+
       bodyNodes.push(
         el(
           "button",
           {
             type: "button",
             cls: "btn-primary",
-            onclick: function () {
-              var curTheme = document.documentElement.getAttribute("data-theme") || "light";
-              BILL.openCheckout({ theme: curTheme, locale: curLang() }, function (receipt) {
-                DB.activatePro(receipt).then(function () {
-                  trackUmamiEvent("pro-upgraded", { source: "paddle" });
-                  closeSheet();
-                  showToast(t("proActiveMsg"));
-                  refreshState();
-                });
-              }).catch(function (err) {
-                showToast(err && err.message ? err.message : "Paddle Checkout unavailable.");
-              });
-            }
+            onclick: function () { launchPlanCheckout("annual"); }
           },
-          t("checkoutBtn")
+          t("checkoutAnnualBtn")
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            cls: "btn-secondary",
+            style: { "margin-top": "8px" },
+            onclick: function () { launchPlanCheckout("monthly"); }
+          },
+          t("checkoutMonthlyBtn")
         ),
         el(
           "form",
