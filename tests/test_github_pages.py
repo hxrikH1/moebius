@@ -40,6 +40,9 @@ def test_github_pages_root_and_moebius_subpage_completeness():
         pwa_html = f.read()
         assert 'data-website-id="da000558-03a2-4d14-8da5-45f7fdf9e470"' in pwa_html
         assert "api-gateway.umami.dev" in pwa_html
+        assert "./billing.js" in pwa_html
+        assert "https://cdn.paddle.com" in pwa_html
+        assert "https://buy.paddle.com" in pwa_html
 
     required_subpage = [
         "index.html",
@@ -47,6 +50,7 @@ def test_github_pages_root_and_moebius_subpage_completeness():
         "db.js",
         "engine.js",
         "pdf-parser.js",
+        "billing.js",
         "app.js",
         "sw.js",
         "manifest.webmanifest",
@@ -78,6 +82,7 @@ const require = createRequire(import.meta.url);
 const DB = require('./docs/moebius/db.js');
 const E = require('./docs/moebius/engine.js');
 const PDF = require('./docs/moebius/pdf-parser.js');
+const BILL = require('./docs/moebius/billing.js');
 
 // 1. Parse EN, IT, and DE template PDFs 100% in JavaScript
 for (const lang of ['en', 'it', 'de']) {
@@ -116,13 +121,41 @@ assert.strictEqual(rIt.action.event.end, '16:30');
 const created = await DB.createEvent({ ...rIt.action.event, category: 'personal', source: 'personal' });
 const ics = E.exportIcs(DB.listEvents(), 'möbius');
 assert.ok(ics.includes('BEGIN:VCALENDAR') && ics.includes('Fisioterapia'));
+assert.ok(!ics.includes('BEGIN:VALARM'));
+
+// 3. Test Standard vs Pro Entitlements, Custom PDF Profile, Batch VALARM .ics & Backup Persistence
+assert.strictEqual(DB.isPro(), false);
+assert.strictEqual(BILL.hasFeature('standard', 'multi_week_load_chart'), false);
+assert.strictEqual(BILL.hasFeature('pro', 'multi_week_load_chart'), true);
+assert.strictEqual(BILL.validateTransactionId('txn_01h8xyz1234567890abcdef'), true);
+assert.strictEqual(BILL.validateTransactionId('invalid_code'), false);
+
+const sampleProfEvents = [
+  { title: 'Cryo Chamber', category: 'club', hidden: false },
+  { title: 'U17 Optional', category: 'training', hidden: false }
+];
+E.applyPdfProfile(sampleProfEvents, {
+  rules: [{ keyword: 'cryo', category: 'medical' }],
+  auto_mute: ['u17']
+});
+assert.strictEqual(sampleProfEvents[0].category, 'individual');
+assert.strictEqual(sampleProfEvents[1].hidden, true);
+
+await DB.activatePro({ source: 'paddle', transaction_id: 'txn_01h8xyz1234567890abcdef' });
+assert.strictEqual(DB.isPro(), true);
+
+const proIcs = E.exportIcs(DB.listEvents(), 'möbius Pro', { categoryFilter: 'personal', alarmMinutes: 15 });
+assert.ok(proIcs.includes('BEGIN:VALARM') && proIcs.includes('TRIGGER:-PT15M'));
 
 const snap = DB.exportBackup();
 await DB.resetAll();
 assert.strictEqual(DB.listEvents().length, 0);
+assert.strictEqual(DB.isPro(), false);
 await DB.importBackup(snap);
 assert.strictEqual(DB.listEvents().length, 1);
 assert.strictEqual(DB.listEvents()[0].id, created.id);
+assert.strictEqual(DB.isPro(), true);
+assert.strictEqual(DB.getEntitlement().transaction_id, 'txn_01h8xyz1234567890abcdef');
 console.log('ALL_JS_CHECKS_PASSED');
 """
     proc = subprocess.run(

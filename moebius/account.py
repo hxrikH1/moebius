@@ -1,10 +1,11 @@
-"""Server CLI for managing möbius user accounts with instant per-user session revocation.
+"""Server CLI for managing möbius user accounts and Standard/Pro tiers.
 
 Usage:
-    python -m moebius.account create <username>      Create account & print generated password once
-    python -m moebius.account password <username>    Reset password & revoke all active sessions for this user
-    python -m moebius.account delete <username>      Delete account and all owned data (ON DELETE CASCADE)
-    python -m moebius.account list                   List all accounts
+    python -m moebius.account create <username>           Create account & print generated password once
+    python -m moebius.account password <username>         Reset password & revoke all active sessions
+    python -m moebius.account tier <username> <pro|std>   Set account tier to 'pro' or 'standard'
+    python -m moebius.account delete <username>           Delete account and all owned data
+    python -m moebius.account list                        List all accounts
 """
 
 from __future__ import annotations
@@ -26,10 +27,19 @@ def run_cli(args: List[str]) -> int:
 
     if cmd == "list":
         for u in db.list_users(only_authenticated=True):
-            print(f"{u['id']}\t{u['username']}\t(token_version={u['token_version']})")
+            tier = u.get("account_tier") or "standard"
+            print(f"{u['id']}\t{u['username']}\ttier={tier}\t(token_version={u['token_version']})")
         return 0
 
     existing = db.get_user_by_username(username, require_password=False)
+
+    if cmd == "tier":
+        if len(args) < 3 or not existing:
+            print("Usage: python -m moebius.account tier <username> <pro|standard>", file=sys.stderr)
+            return 1
+        new_tier = db.set_user_tier(existing["id"], args[2])
+        print(f"Account '{username}' set to tier: {new_tier}")
+        return 0
 
     if cmd == "create":
         if existing or username == "local":

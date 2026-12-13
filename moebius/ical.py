@@ -38,6 +38,7 @@ def export_ics(
     events: List[Dict[str, Any]],
     calendar_name: str = "möbius Schedule",
     tzid: str = "Europe/Berlin",
+    alarm_minutes: Optional[int] = None,
 ) -> str:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     lines = [
@@ -76,6 +77,16 @@ def export_ics(
         if desc_parts:
             lines.append(_fold(f"DESCRIPTION:{_esc(' — '.join(desc_parts))}"))
         lines.append(f"CATEGORIES:{_esc(ev.get('category', 'plan').upper())}")
+        if alarm_minutes and ev.get("start"):
+            lines.extend(
+                [
+                    "BEGIN:VALARM",
+                    f"TRIGGER:-PT{int(alarm_minutes)}M",
+                    "ACTION:DISPLAY",
+                    _fold(f"DESCRIPTION:{_esc(ev['title'])}"),
+                    "END:VALARM",
+                ]
+            )
         lines.append("END:VEVENT")
 
     lines.append("END:VCALENDAR")

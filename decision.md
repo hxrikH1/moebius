@@ -86,3 +86,19 @@ To support hosting at **`https://komplexitaet.online`** for **€0/month** while
 2. **Local Python + MySQL Edition (`moebius/`, `run.py`, `schema.sql`)**:
    - Loopback-locked FastAPI + MySQL 8.0+ (`127.0.0.1`) server for local desktop database storage.
 
+---
+
+## 7. Monetisation Basis: möbius Standard vs. möbius Pro (Paddle Billing v2)
+
+To keep core schedule parsing free while providing sustainable athlete/pro-level upgrades without hosting a payment backend, `möbius` separates **Standard** and **Pro** entitlements across both runtimes (`moebius/billing.py` & `docs/moebius/billing.js`):
+
+| Capability | möbius Standard (Free) | möbius Pro |
+| :--- | :--- | :--- |
+| **PDF Weekly Schedule Parser** | Automatic EN · DE · IT 7-column parser | + **Custom Club PDF Template Profiles** (`keyword = category` overrides, custom default session length, and `auto_mute` keywords) |
+| **Workload Analytics** | Single-week Club / Personal / Free load bar | + **6-Week Training-Load Trend Chart** (interactive stacked Club + Personal hours across 6 consecutive weeks) |
+| **Calendar `.ics` Export** | Active 7-day week `.ics` download | + **Batch Multi-Week / Full-Schedule `.ics` Export** with Club/Personal category filters and native `VALARM` reminders (15 / 30 min) |
+
+- **Merchant of Record (`Paddle.js` v2 Overlay Checkout)**: `docs/moebius/billing.js` lazy-loads `https://cdn.paddle.com/paddle/v2/paddle.js` only when the user initiates checkout, handles global VAT/sales tax via Paddle, unlocks Pro locally in `IndexedDB` on `checkout.completed` (preserved inside `.json` device backups), and supports restoring via a Paddle Transaction ID (`txn_...`).
+- **Cryptographic Webhook Verifier (`moebius/billing.py`)**: Includes `verify_paddle_webhook_signature()` implementing Paddle Billing v2's `Paddle-Signature: ts=...;h1=...` HMAC-SHA256 verification with 300-second replay protection for optional server/edge receipt validation.
+
+

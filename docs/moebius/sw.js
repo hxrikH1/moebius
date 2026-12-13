@@ -1,5 +1,5 @@
 /* möbius GitHub Pages Service Worker — Full offline PWA caching (including local pdf.js). */
-var CACHE_NAME = "moebius-pwa-v4";
+var CACHE_NAME = "moebius-pwa-v5";
 var SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ var SHELL_ASSETS = [
   "./db.js",
   "./engine.js",
   "./pdf-parser.js",
+  "./billing.js",
   "./app.js",
   "./manifest.webmanifest",
   "./icon-180.png",

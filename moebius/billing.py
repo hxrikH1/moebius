@@ -1,0 +1,124 @@
+"""Account tier entitlements (möbius Standard vs. möbius Pro) and Paddle Billing v2 verification.
+
+Implements:
+1. Feature entitlement matrix (`STANDARD_FEATURES` vs `PRO_FEATURES`).
+2. Official Paddle Billing v2 `Paddle-Signature` (`ts=<timestamp>;h1=<hmac_sha256>`) webhook
+   verification with replay-window protection.
+3. Custom Pro PDF template profile post-processor (`apply_pdf_profile`).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import re
+import time
+from typing import Any, Dict, List, Optional
+
+TIERS = {"standard", "pro"}
+
+PRO_FEATURES = {
+    "multi_week_load_chart",
+    "custom_pdf_profiles",
+    "batch_ics_export",
+}
+
+
+def normalize_tier(value: Optional[str]) -> str:
+    t = (value or "standard").strip().lower()
+    return "pro" if t == "pro" else "standard"
+
+
+def has_feature(tier: Optional[str], feature: str) -> bool:
+    if feature not in PRO_FEATURES:
+        return True
+    return normalize_tier(tier) == "pro"
+
+
+def verify_paddle_webhook_signature(
+    raw_body: bytes,
+    signature_header: str,
+    webhook_secret: str,
+    tolerance_seconds: int = 300,
+    now_ts: Optional[int] = None,
+) -> bool:
+    """Verify Paddle Billing v2 `Paddle-Signature: ts=...;h1=...` header via HMAC-SHA256."""
+    if not raw_body or not signature_header or not webhook_secret:
+        return False
+
+    ts_val: Optional[str] = None
+    h1_signatures: List[str] = []
+    for part in signature_header.split(";"):
+        part = part.strip()
+        if "=" not in part:
+            continue
+        k, v = part.split("=", 1)
+        if k.strip() == "ts":
+            ts_val = v.strip()
+        elif k.strip() == "h1":
+            h1_signatures.append(v.strip())
+
+    if not ts_val or not h1_signatures or not ts_val.isdigit():
+        return False
+
+    current = int(now_ts if now_ts is not None else time.time())
+    if abs(current - int(ts_val)) > tolerance_seconds:
+        return False
+
+    signed_payload = ts_val.encode("utf-8") + b":" + raw_body
+    expected = hmac.new(
+        webhook_secret.encode("utf-8"),
+        signed_payload,
+        hashlib.sha256,
+    ).hexdigest()
+
+    return any(hmac.compare_digest(expected, cand) for cand in h1_signatures)
+
+
+VALID_CATEGORIES = {
+    "training",
+    "team",
+    "meal",
+    "travel",
+    "club",
+    "u23",
+    "match",
+    "individual",
+    "off",
+    "personal",
+}
+
+CATEGORY_ALIASES = {
+    "medical": "individual",
+    "physio": "individual",
+    "meeting": "team",
+}
+
+
+def apply_pdf_profile(events: List[Dict[str, Any]], profile: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Apply a Pro custom PDF profile (keyword -> category overrides and auto-mute rules)."""
+    if not profile or not isinstance(profile, dict):
+        return events
+
+    rules = profile.get("rules") or []
+    mute_keywords = [
+        str(w).strip().lower()
+        for w in (profile.get("auto_mute") or [])
+        if str(w).strip()
+    ]
+
+    for ev in events:
+        title_low = (ev.get("title") or "").lower()
+        for rule in rules:
+            if not isinstance(rule, dict):
+                continue
+            kw = str(rule.get("keyword") or "").strip().lower()
+            raw_cat = str(rule.get("category") or "").strip().lower()
+            cat = CATEGORY_ALIASES.get(raw_cat, raw_cat)
+            if kw and cat in VALID_CATEGORIES and re.search(re.escape(kw), title_low):
+                ev["category"] = cat
+                break
+        if mute_keywords and any(mk in title_low for mk in mute_keywords):
+            ev["hidden"] = True
+
+    return events

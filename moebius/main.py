@@ -25,7 +25,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, chat, config, db, ical, icons, pdf_parser, scheduler
+from . import auth, billing, chat, config, db, ical, icons, pdf_parser, scheduler
 from . import schedule as s
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -294,6 +294,8 @@ class SettingsIn(BaseModel):
     upload_time: str
     theme: str = "light"
     language: str = "en"
+    active_pdf_profile: str = Field("default", max_length=64)
+    pdf_profiles: List[Dict[str, Any]] = Field(default_factory=list, max_length=20)
 
     @field_validator("day_start", "day_end", "evening_time", "upload_time")
     @classmethod
@@ -420,8 +422,10 @@ def get_state(request: Request, uid: int = Depends(current_user), _con=Depends(d
             )
         )
 
+    tier = db.get_user_tier(uid)
+    week_range = range(-2, 5) if tier == "pro" else range(-1, 5)
     week_stats: Dict[str, Dict[str, Any]] = {}
-    for wk_offset in range(-1, 5):
+    for wk_offset in week_range:
         wk_mon = (monday + timedelta(days=7 * wk_offset)).isoformat()
         week_stats[wk_mon] = s.week_summary(
             events,
@@ -433,6 +437,8 @@ def get_state(request: Request, uid: int = Depends(current_user), _con=Depends(d
 
     return {
         "now": now.strftime("%Y-%m-%dT%H:%M"),
+        "tier": tier,
+        "pro_features": sorted(billing.PRO_FEATURES),
         "events": events,
         "blocks": blocks_by_day,
         "free": free_by_day,
@@ -475,12 +481,22 @@ async def parse_plan_upload(file: UploadFile = File(...), uid: int = Depends(cur
     def _enrich() -> Dict[str, Any]:
         with db.connection():
             settings = db.get_settings(uid)
-            s.fill_end_times(parsed["events"], settings["training_duration"])
+            tier = db.get_user_tier(uid)
+            active_prof = None
+            if tier == "pro" and settings.get("active_pdf_profile") != "default":
+                for pf in settings.get("pdf_profiles") or []:
+                    if isinstance(pf, dict) and pf.get("id") == settings.get("active_pdf_profile"):
+                        active_prof = pf
+                        break
+            if active_prof:
+                billing.apply_pdf_profile(parsed["events"], active_prof)
+            train_dur = int((active_prof or {}).get("training_duration") or settings["training_duration"])
+            s.fill_end_times(parsed["events"], train_dur)
             muted = db.get_muted_titles(uid)
             for ev in parsed["events"]:
                 ev["plan_start"] = ev["start"]
                 ev["time_modified"] = False
-                ev["hidden"] = _title_mute_key(ev) in muted
+                ev["hidden"] = bool(ev.get("hidden")) or (_title_mute_key(ev) in muted)
                 ev["diff_badge"] = None
 
             existing_plan = db.get_plan_by_monday(uid, parsed["monday"])
@@ -786,11 +802,39 @@ def trigger_test_notification(uid: int = Depends(current_user), _con=Depends(db_
 
 
 @app.get("/api/calendar.ics")
-def download_ics(uid: int = Depends(current_user)):
+def download_ics(
+    scope: str = "week",
+    category_filter: str = "all",
+    alarm: int = 0,
+    uid: int = Depends(current_user),
+):
     now = scheduler.now_local()
-    from_date = (now.date() - timedelta(days=14)).isoformat()
-    events = db.list_events(uid, from_date)
-    ics_body = ical.export_ics(events, calendar_name="möbius Schedule", tzid=config.TIMEZONE)
+    today = now.date()
+    monday = today - timedelta(days=today.weekday())
+    tier = db.get_user_tier(uid)
+
+    if tier != "pro" and (scope != "week" or category_filter != "all" or alarm > 0):
+        raise HTTPException(403, "Batch, filtered, and VALARM calendar exports require möbius Pro.")
+
+    if scope == "all":
+        events = db.list_events(uid)
+    elif scope == "4weeks":
+        events = db.list_events(uid, monday.isoformat(), (monday + timedelta(days=27)).isoformat())
+    else:
+        events = db.list_events(uid, monday.isoformat(), (monday + timedelta(days=6)).isoformat())
+
+    if category_filter == "club":
+        events = [e for e in events if e.get("source") != "personal" and e.get("category") != "personal"]
+    elif category_filter == "personal":
+        events = [e for e in events if e.get("source") == "personal" or e.get("category") == "personal"]
+
+    alarm_min = max(5, min(120, int(alarm))) if (tier == "pro" and alarm > 0) else None
+    ics_body = ical.export_ics(
+        events,
+        calendar_name="möbius Schedule",
+        tzid=config.TIMEZONE,
+        alarm_minutes=alarm_min,
+    )
     return Response(
         content=ics_body,
         media_type="text/calendar; charset=utf-8",

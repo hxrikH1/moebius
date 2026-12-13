@@ -954,7 +954,41 @@
       .replace(/\r?\n/g, "\\n");
   }
 
-  function exportIcs(events, calendarName) {
+  var PROFILE_VALID_CATS = {
+    training: 1, team: 1, meal: 1, travel: 1, club: 1,
+    u23: 1, match: 1, individual: 1, off: 1, personal: 1
+  };
+  var PROFILE_CAT_ALIASES = { medical: "individual", physio: "individual", meeting: "team" };
+
+  function applyPdfProfile(events, profile) {
+    if (!profile || typeof profile !== "object") return events;
+    var rules = Array.isArray(profile.rules) ? profile.rules : [];
+    var muteWords = (Array.isArray(profile.auto_mute) ? profile.auto_mute : [])
+      .map(function (w) { return String(w || "").trim().toLowerCase(); })
+      .filter(Boolean);
+
+    events.forEach(function (ev) {
+      var low = String(ev.title || "").toLowerCase();
+      for (var i = 0; i < rules.length; i++) {
+        var kw = String((rules[i] && rules[i].keyword) || "").trim().toLowerCase();
+        var rawCat = String((rules[i] && rules[i].category) || "").trim().toLowerCase();
+        var cat = PROFILE_CAT_ALIASES[rawCat] || rawCat;
+        if (kw && PROFILE_VALID_CATS[cat] && low.indexOf(kw) !== -1) {
+          ev.category = cat;
+          break;
+        }
+      }
+      if (muteWords.length && muteWords.some(function (mw) { return low.indexOf(mw) !== -1; })) {
+        ev.hidden = true;
+      }
+    });
+    return events;
+  }
+
+  function exportIcs(events, calendarName, opts) {
+    var options = opts || {};
+    var catFilter = options.categoryFilter || "all";
+    var alarmMin = Number(options.alarmMinutes || 0);
     var stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
     var lines = [
       "BEGIN:VCALENDAR",
@@ -966,6 +1000,10 @@
     ];
     events.forEach(function (ev) {
       if (ev.hidden) return;
+      var isPers = ev.source === "personal" || ev.category === "personal";
+      if (catFilter === "club" && isPers) return;
+      if (catFilter === "personal" && !isPers) return;
+
       var uid = (ev.id || "ev") + "@komplexitaet.online";
       var dayCompact = ev.date.replace(/-/g, "");
       lines.push("BEGIN:VEVENT");
@@ -985,6 +1023,13 @@
       if (ev.notes) desc.push(ev.notes);
       if (desc.length) lines.push("DESCRIPTION:" + escIcs(desc.join(" — ")));
       lines.push("CATEGORIES:" + escIcs((ev.category || "plan").toUpperCase()));
+      if (alarmMin > 0 && ev.start) {
+        lines.push("BEGIN:VALARM");
+        lines.push("TRIGGER:-PT" + Math.round(alarmMin) + "M");
+        lines.push("ACTION:DISPLAY");
+        lines.push("DESCRIPTION:" + escIcs(ev.title));
+        lines.push("END:VALARM");
+      }
       lines.push("END:VEVENT");
     });
     lines.push("END:VCALENDAR");
@@ -1081,6 +1126,7 @@
     relDayLabel: relDayLabel,
     tr: tr,
     exportIcs: exportIcs,
+    applyPdfProfile: applyPdfProfile,
     evaluateDueReminders: evaluateDueReminders
   };
 

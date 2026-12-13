@@ -7,9 +7,15 @@ CREATE TABLE IF NOT EXISTS users (
     display_name VARCHAR(190) NOT NULL DEFAULT '',
     pw_hash VARCHAR(255) NOT NULL DEFAULT '',
     token_version INT NOT NULL DEFAULT 1,
+    account_tier VARCHAR(16) NOT NULL DEFAULT 'standard',
+    paddle_customer_id VARCHAR(64) NULL,
+    paddle_subscription_id VARCHAR(64) NULL,
+    paddle_transaction_id VARCHAR(64) NULL,
+    pro_activated_at DOUBLE NULL,
     settings JSON NULL,
     created_at DOUBLE NOT NULL,
-    INDEX idx_users_username (username)
+    INDEX idx_users_username (username),
+    INDEX idx_users_paddle_sub (paddle_subscription_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS plans (

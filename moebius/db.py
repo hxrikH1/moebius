@@ -39,6 +39,8 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     "upload_time": "18:00",
     "theme": "light",
     "language": "en",
+    "active_pdf_profile": "default",
+    "pdf_profiles": [],
 }
 
 MUTABLE_EVENT_FIELDS = {
@@ -326,6 +328,11 @@ def init_db() -> None:
                     "display_name": "Local Athlete",
                     "pw_hash": "",
                     "token_version": 1,
+                    "account_tier": "standard",
+                    "paddle_customer_id": None,
+                    "paddle_subscription_id": None,
+                    "paddle_transaction_id": None,
+                    "pro_activated_at": None,
                     "settings": json.dumps(DEFAULT_SETTINGS),
                     "created_at": time.time(),
                 }
@@ -438,6 +445,11 @@ def create_user(username: str, display_name: str, pw_hash: str) -> int:
                 "display_name": display_name,
                 "pw_hash": pw_hash,
                 "token_version": 1,
+                "account_tier": "standard",
+                "paddle_customer_id": None,
+                "paddle_subscription_id": None,
+                "paddle_transaction_id": None,
+                "pro_activated_at": None,
                 "settings": json.dumps(DEFAULT_SETTINGS),
                 "created_at": now,
             }
@@ -451,6 +463,49 @@ def create_user(username: str, display_name: str, pw_hash: str) -> int:
                 (uname, display_name, pw_hash, json.dumps(DEFAULT_SETTINGS), now),
             )
             return int(cur.lastrowid)
+
+
+def get_user_tier(user_id: int) -> str:
+    u = get_user_by_id(user_id)
+    if not u:
+        return "standard"
+    return "pro" if str(u.get("account_tier") or "standard").lower() == "pro" else "standard"
+
+
+def set_user_tier(
+    user_id: int,
+    tier: str,
+    paddle_customer_id: Optional[str] = None,
+    paddle_subscription_id: Optional[str] = None,
+    paddle_transaction_id: Optional[str] = None,
+) -> str:
+    norm = "pro" if (tier or "").strip().lower() == "pro" else "standard"
+    activated_at = time.time() if norm == "pro" else None
+    if is_embedded_engine():
+        with _local.lock:
+            u = _local.users.get(user_id)
+            if u:
+                u["account_tier"] = norm
+                if paddle_customer_id is not None:
+                    u["paddle_customer_id"] = paddle_customer_id
+                if paddle_subscription_id is not None:
+                    u["paddle_subscription_id"] = paddle_subscription_id
+                if paddle_transaction_id is not None:
+                    u["paddle_transaction_id"] = paddle_transaction_id
+                u["pro_activated_at"] = activated_at
+                _local.flush_to_disk()
+        return norm
+    with connection() as con:
+        with con.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET account_tier = %s, "
+                "paddle_customer_id = COALESCE(%s, paddle_customer_id), "
+                "paddle_subscription_id = COALESCE(%s, paddle_subscription_id), "
+                "paddle_transaction_id = COALESCE(%s, paddle_transaction_id), "
+                "pro_activated_at = %s WHERE id = %s",
+                (norm, paddle_customer_id, paddle_subscription_id, paddle_transaction_id, activated_at, user_id),
+            )
+    return norm
 
 
 def update_user_password(user_id: int, pw_hash: str) -> int:

@@ -6,6 +6,7 @@
   var DB = window.MoebiusDB;
   var E = window.MoebiusEngine;
   var PDF = window.MoebiusPdfParser;
+  var BILL = window.MoebiusBilling;
 
   var L10N = {
     en: {
@@ -54,6 +55,30 @@
       saveSettings: "Save Settings", installApp: "Install App on Device", allowBrowserNotif: "Allow Browser Notifications",
       testNotif: "Trigger Test Notification", downloadIcs: "Export Calendar (.ics)",
       exportJson: "Export Device Backup (.json)", importJson: "Restore Backup (.json)",
+      tierStd: "Standard", tierPro: "Pro",
+      upgradePro: "Unlock Pro", proSheetTitle: "möbius Standard & Pro",
+      proActiveMsg: "möbius Pro is active on this device.",
+      stdDescTitle: "möbius Standard (Free)",
+      stdFeat1: "Weekly PDF schedule parser (EN · DE · IT)",
+      stdFeat2: "Daily blocks, free recovery windows & chat",
+      stdFeat3: "Single-week load bar & single-week .ics export",
+      proDescTitle: "möbius Pro",
+      proFeat1: "6-Week Training-Load Trend Chart (Club + Personal hours)",
+      proFeat2: "Custom Club PDF Template Profiles (keyword rules & auto-mute)",
+      proFeat3: "Batch Multi-Week .ics Export with category filters & VALARM alerts",
+      checkoutBtn: "Upgrade to möbius Pro (Paddle)",
+      restoreTxnLbl: "Already upgraded? Enter Paddle Transaction ID (txn_...)",
+      restoreTxnBtn: "Activate Pro Receipt",
+      loadTrendTitle: "6-Week Training-Load Trend",
+      loadTrendTeaser: "Compare 6 weeks of Club & Personal training volume.",
+      pdfProfileLbl: "PDF Parser Profile",
+      pdfProfileDefault: "Automatic (Standard)",
+      manageProfilesBtn: "Manage PDF Profiles",
+      pdfProfileTeaser: "Custom Club PDF Profiles (keyword rules & auto-mute)",
+      batchIcsTitle: "Batch Calendar Export (.ics)",
+      icsRangeLbl: "Time Range", icsRangeWeek: "Selected Week (7 days)", icsRange4w: "4 Weeks (28 days)", icsRangeAll: "All Imported Schedule",
+      icsFilterLbl: "Events Included", icsFilterAll: "All Events", icsFilterClub: "Club Only", icsFilterPers: "Personal Only",
+      icsAlarmLbl: "Native Calendar Alert", icsAlarmNone: "No alert", icsAlarm15: "15 minutes before", icsAlarm30: "30 minutes before",
       newEntry: "New Personal Entry", editEntry: "Edit Entry", clubEvent: "Club Plan Event",
       titleLbl: "Title", dateLbl: "Date", startLbl: "Start", endLbl: "End", notesLbl: "Notes",
       addEntryBtn: "Add Entry", saveChangesBtn: "Save Changes", delEntryBtn: "Delete Personal Entry",
@@ -106,6 +131,30 @@
       saveSettings: "Einstellungen speichern", installApp: "App auf Gerät installieren", allowBrowserNotif: "Browser-Mitteilungen erlauben",
       testNotif: "Test-Mitteilung anzeigen", downloadIcs: "Kalender exportieren (.ics)",
       exportJson: "Geräte-Backup speichern (.json)", importJson: "Backup wiederherstellen (.json)",
+      tierStd: "Standard", tierPro: "Pro",
+      upgradePro: "Pro freischalten", proSheetTitle: "möbius Standard & Pro",
+      proActiveMsg: "möbius Pro ist auf diesem Gerät aktiv.",
+      stdDescTitle: "möbius Standard (Kostenlos)",
+      stdFeat1: "Wöchentlicher PDF-Planleser (DE · EN · IT)",
+      stdFeat2: "Tagesblöcke, freie Zeiten & Regel-Chat",
+      stdFeat3: "Einzelwochen-Lastbalken & 1-Wochen-.ics-Export",
+      proDescTitle: "möbius Pro",
+      proFeat1: "6-Wochen-Belastungsverlauf (Verein + Eigenes im Vergleich)",
+      proFeat2: "Eigene PDF-Vereinsprofile (Begriffsregeln & Auto-Ausblenden)",
+      proFeat3: "Mehrwochen-.ics-Export mit Filtern & Kalender-Wecker (VALARM)",
+      checkoutBtn: "Auf möbius Pro upgraden (Paddle)",
+      restoreTxnLbl: "Schon gekauft? Paddle-Transaktions-ID eingeben (txn_...)",
+      restoreTxnBtn: "Pro-Beleg aktivieren",
+      loadTrendTitle: "6-Wochen-Belastungsverlauf",
+      loadTrendTeaser: "Vergleiche 6 Wochen Vereins- und Eigenbelastung.",
+      pdfProfileLbl: "PDF-Vorlagenprofil",
+      pdfProfileDefault: "Automatisch (Standard)",
+      manageProfilesBtn: "PDF-Profile verwalten",
+      pdfProfileTeaser: "Eigene PDF-Vereinsprofile (Begriffsregeln & Auto-Stumm)",
+      batchIcsTitle: "Kalender- Sammelexport (.ics)",
+      icsRangeLbl: "Zeitraum", icsRangeWeek: "Gewählte Woche (7 Tage)", icsRange4w: "4 Wochen (28 Tage)", icsRangeAll: "Gesamter Kalender",
+      icsFilterLbl: "Termine", icsFilterAll: "Alle Termine", icsFilterClub: "Nur Verein", icsFilterPers: "Nur Eigenes",
+      icsAlarmLbl: "Kalender-Erinnerung", icsAlarmNone: "Keine", icsAlarm15: "15 Minuten vorher", icsAlarm30: "30 Minuten vorher",
       newEntry: "Neuer eigener Eintrag", editEntry: "Eintrag ändern", clubEvent: "Vereinstermin",
       titleLbl: "Titel", dateLbl: "Datum", startLbl: "Beginn", endLbl: "Ende", notesLbl: "Notiz",
       addEntryBtn: "Eintragen", saveChangesBtn: "Speichern", delEntryBtn: "Eigenen Eintrag löschen",
@@ -158,6 +207,30 @@
       saveSettings: "Salva Impostazioni", installApp: "Installa App sul Dispositivo", allowBrowserNotif: "Consenti notifiche del browser",
       testNotif: "Mostra notifica di prova", downloadIcs: "Esporta Calendario (.ics)",
       exportJson: "Esporta Backup Dispositivo (.json)", importJson: "Ripristina Backup (.json)",
+      tierStd: "Standard", tierPro: "Pro",
+      upgradePro: "Sblocca Pro", proSheetTitle: "möbius Standard & Pro",
+      proActiveMsg: "möbius Pro è attivo su questo dispositivo.",
+      stdDescTitle: "möbius Standard (Gratuito)",
+      stdFeat1: "Lettore piani PDF settimanali (IT · EN · DE)",
+      stdFeat2: "Blocchi giornalieri, finestre di recupero e chat",
+      stdFeat3: "Carico singola settimana ed export .ics settimanale",
+      proDescTitle: "möbius Pro",
+      proFeat1: "Grafico Carico su 6 Settimane (ore Club + Personali)",
+      proFeat2: "Profili PDF Club Personalizzati (regole parole chiave e auto-mute)",
+      proFeat3: "Export .ics Multi-Settimana con filtri e avvisi nativi (VALARM)",
+      checkoutBtn: "Passa a möbius Pro (Paddle)",
+      restoreTxnLbl: "Già acquistato? Inserisci ID Transazione Paddle (txn_...)",
+      restoreTxnBtn: "Attiva ricevuta Pro",
+      loadTrendTitle: "Andamento Carico 6 Settimane",
+      loadTrendTeaser: "Confronta 6 settimane di volume Club e Personale.",
+      pdfProfileLbl: "Profilo Lettura PDF",
+      pdfProfileDefault: "Automatico (Standard)",
+      manageProfilesBtn: "Gestisci Profili PDF",
+      pdfProfileTeaser: "Profili PDF Club Personalizzati (regole & auto-mute)",
+      batchIcsTitle: "Esportazione Calendario Avanzata (.ics)",
+      icsRangeLbl: "Periodo", icsRangeWeek: "Settimana selezionata (7 giorni)", icsRange4w: "4 Settimane (28 giorni)", icsRangeAll: "Tutto il calendario",
+      icsFilterLbl: "Eventi inclusi", icsFilterAll: "Tutti gli eventi", icsFilterClub: "Solo Club", icsFilterPers: "Solo Personali",
+      icsAlarmLbl: "Avviso nativo calendario", icsAlarmNone: "Nessuno", icsAlarm15: "15 minuti prima", icsAlarm30: "30 minuti prima",
       newEntry: "Nuovo impegno personale", editEntry: "Modifica impegno", clubEvent: "Impegno del Club",
       titleLbl: "Titolo", dateLbl: "Data", startLbl: "Inizio", endLbl: "Fine", notesLbl: "Note",
       addEntryBtn: "Aggiungi", saveChangesBtn: "Salva modifiche", delEntryBtn: "Elimina impegno personale",
@@ -376,11 +449,21 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
   }
 
+  function isPro() {
+    return DB.isPro();
+  }
+
   function downloadIcsFile() {
-    var fromDate = E.addDays(todayIso(), -14);
-    var events = DB.listEvents(fromDate);
-    var ics = E.exportIcs(events, "möbius Schedule");
-    triggerDownload("moebius-schedule.ics", ics, "text/calendar;charset=utf-8");
+    if (isPro()) {
+      openBatchIcsSheet();
+      return;
+    }
+    // Standard tier: exports only the active 7-day week without filters or VALARM
+    var mon = S.weekMonday || E.mondayOf(todayIso());
+    var sun = E.addDays(mon, 6);
+    var events = DB.listEvents(mon, sun);
+    var ics = E.exportIcs(events, "möbius CW " + E.isoWeekAndYear(mon).week);
+    triggerDownload("moebius-week-" + mon + ".ics", ics, "text/calendar;charset=utf-8");
   }
 
   // Build full state locally from IndexedDB using MoebiusEngine
@@ -388,12 +471,12 @@
     var today = todayIso();
     var nowM = nowMinutes();
     var settings = DB.getSettings();
-    var events = DB.listEvents(E.addDays(today, -28));
+    var events = DB.listEvents(E.addDays(today, -35));
     var monday = E.mondayOf(today);
 
     var daySet = {};
     events.forEach(function (ev) { daySet[ev.date] = true; });
-    for (var i = -7; i < 35; i++) daySet[E.addDays(monday, i)] = true;
+    for (var i = -14; i < 35; i++) daySet[E.addDays(monday, i)] = true;
 
     var blocks = {};
     var free = {};
@@ -408,12 +491,14 @@
     });
 
     var weekStats = {};
-    for (var w = -1; w < 5; w++) {
+    for (var w = -3; w < 6; w++) {
       var wkMon = E.addDays(monday, 7 * w);
       weekStats[wkMon] = E.weekSummary(events, wkMon, settings.day_start, settings.day_end, settings.min_free_minutes);
     }
 
     S.data = {
+      tier: DB.isPro() ? "pro" : "standard",
+      entitlement: DB.getEntitlement(),
       events: events,
       blocks: blocks,
       free: free,
@@ -497,7 +582,21 @@
       el(
         "div",
         null,
-        el("div", { cls: "brand-pill" }, el("span", { cls: "brand-mark" }, "∞"), "möbius"),
+        el(
+          "div",
+          { cls: "brand-pill" },
+          el("span", { cls: "brand-mark" }, "∞"),
+          "möbius",
+          el(
+            "button",
+            {
+              type: "button",
+              cls: "tier-badge" + (isPro() ? " is-pro" : ""),
+              onclick: openProSheet
+            },
+            isPro() ? t("tierPro") : t("tierStd")
+          )
+        ),
         el("h1", { cls: "page-title" }, title),
         subtitle ? el("p", { cls: "page-sub" }, subtitle) : null
       ),
@@ -924,6 +1023,71 @@
     return el("div", { cls: "grid-wrap" }, el("div", { cls: "grid-head" }, headCells), el("div", { cls: "grid-body" }, cols));
   }
 
+  function renderMultiWeekLoadSection(centerMon) {
+    if (!isPro()) {
+      return el(
+        "div",
+        { cls: "pro-lock-bar" },
+        el(
+          "div",
+          { cls: "pro-lock-text" },
+          el("strong", null, t("loadTrendTitle")),
+          t("loadTrendTeaser")
+        ),
+        el("button", { type: "button", cls: "action-pill", onclick: openProSheet }, t("upgradePro"))
+      );
+    }
+
+    var cfg = S.data.settings;
+    var weeks = [];
+    var maxLoad = 180;
+    for (var w = -2; w <= 3; w++) {
+      var wkMon = E.addDays(centerMon, 7 * w);
+      var wkStats = (S.data.week_stats && S.data.week_stats[wkMon]) ||
+        E.weekSummary(DB.listEvents(wkMon, E.addDays(wkMon, 6)), wkMon, cfg.day_start, cfg.day_end, cfg.min_free_minutes);
+      var tot = (wkStats.club_minutes || 0) + (wkStats.personal_minutes || 0);
+      if (tot > maxLoad) maxLoad = tot;
+      weeks.push({ mon: wkMon, cw: E.isoWeekAndYear(wkMon).week, stats: wkStats, total: tot });
+    }
+
+    return el(
+      "section",
+      { cls: "pro-chart-card" },
+      el(
+        "div",
+        { cls: "pro-chart-head" },
+        el("span", null, t("loadTrendTitle")),
+        el("span", { cls: "tier-badge is-pro" }, t("tierPro"))
+      ),
+      el(
+        "div",
+        { cls: "pro-bars" },
+        weeks.map(function (wk) {
+          var maxPx = 66;
+          var clubPx = Math.round(((wk.stats.club_minutes || 0) / maxLoad) * maxPx);
+          var persPx = Math.round(((wk.stats.personal_minutes || 0) / maxLoad) * maxPx);
+          var hrs = Math.round((wk.total / 60) * 10) / 10;
+          return el(
+            "button",
+            {
+              type: "button",
+              cls: "pro-bar-col" + (wk.mon === centerMon ? " active" : ""),
+              onclick: function () { S.weekMonday = wk.mon; render(); }
+            },
+            el("span", { cls: "pro-bar-val" }, hrs + "h"),
+            el(
+              "div",
+              { cls: "pro-bar-stack", style: { height: Math.max(4, clubPx + persPx) + "px" } },
+              clubPx > 0 ? el("div", { cls: "pro-bar-seg club", style: { height: clubPx + "px" } }) : null,
+              persPx > 0 ? el("div", { cls: "pro-bar-seg personal", style: { height: persPx + "px" } }) : null
+            ),
+            el("span", { cls: "pro-bar-lbl" }, t("cw") + " " + wk.cw)
+          );
+        })
+      )
+    );
+  }
+
   function renderWeekView() {
     var tr = dict();
     var mon = S.weekMonday || E.mondayOf(todayIso());
@@ -955,6 +1119,7 @@
 
     var loadCard = renderWeeklyLoadCard(stats);
     if (loadCard) nodes.push(loadCard);
+    nodes.push(renderMultiWeekLoadSection(mon));
 
     if (S.weekMode === "grid") {
       nodes.push(renderWeekGrid(mon));
@@ -1141,11 +1306,26 @@
     return ev.category === "u23" ? "u23" : String(ev.title || "").toLowerCase().replace(/\s+/g, " ").trim();
   }
 
+  function getActivePdfProfile(settings) {
+    if (!isPro() || !settings || !settings.active_pdf_profile || settings.active_pdf_profile === "default") {
+      return null;
+    }
+    var list = Array.isArray(settings.pdf_profiles) ? settings.pdf_profiles : [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].id === settings.active_pdf_profile) return list[i];
+    }
+    return null;
+  }
+
   function processPdfBytes(arrayBuffer, filename) {
     showToast(t("readingPdf"));
     return PDF.parsePlanPdf(arrayBuffer).then(function (parsed) {
       var settings = DB.getSettings();
-      E.fillEndTimes(parsed.events, settings.training_duration);
+      var activeProf = getActivePdfProfile(settings);
+      var trainDur = (activeProf && Number(activeProf.training_duration) >= 30)
+        ? Number(activeProf.training_duration)
+        : settings.training_duration;
+      E.fillEndTimes(parsed.events, trainDur);
       var muted = DB.getMutedTitles();
       parsed.events.forEach(function (ev) {
         ev.plan_start = ev.start;
@@ -1153,6 +1333,9 @@
         ev.hidden = !!muted[titleMuteKey(ev)];
         ev.diff_badge = null;
       });
+      if (activeProf) {
+        E.applyPdfProfile(parsed.events, activeProf);
+      }
 
       var existingPlan = DB.getPlanByMonday(parsed.monday);
       parsed.replaces_existing = !!existingPlan;
@@ -1365,9 +1548,48 @@
       }
     });
 
+    var cfg = (S.data && S.data.settings) || DB.getSettings();
+    var profiles = Array.isArray(cfg.pdf_profiles) ? cfg.pdf_profiles : [];
+    var profileWidget = isPro()
+      ? el(
+          "div",
+          { cls: "load-card", style: { "margin-bottom": "14px" } },
+          el(
+            "div",
+            { cls: "field", style: { "margin-bottom": "8px" } },
+            el("label", null, t("pdfProfileLbl")),
+            el(
+              "select",
+              {
+                onchange: function (e) {
+                  DB.saveSettings(Object.assign({}, DB.getSettings(), { active_pdf_profile: e.target.value }))
+                    .then(refreshState);
+                }
+              },
+              [el("option", { value: "default", selected: cfg.active_pdf_profile === "default" }, t("pdfProfileDefault"))]
+                .concat(profiles.map(function (prof) {
+                  return el("option", { value: prof.id, selected: cfg.active_pdf_profile === prof.id }, prof.name);
+                }))
+            )
+          ),
+          el("button", { type: "button", cls: "btn-secondary", onclick: openPdfProfilesSheet }, t("manageProfilesBtn"))
+        )
+      : el(
+          "div",
+          { cls: "pro-lock-bar" },
+          el(
+            "div",
+            { cls: "pro-lock-text" },
+            el("strong", null, t("pdfProfileLbl")),
+            t("pdfProfileTeaser")
+          ),
+          el("button", { type: "button", cls: "action-pill", onclick: openProSheet }, t("upgradePro"))
+        );
+
     var plans = (S.data && S.data.plans) || [];
     var nodes = [
       renderTopBar(t("planTitle"), t("planSub")),
+      profileWidget,
       el(
         "div",
         { cls: "upload-box" },
@@ -1555,6 +1777,273 @@
     });
   }
 
+  // ------------------------------------------------------------------
+  // Pro Entitlements, Paddle Billing v2, PDF Profiles & Batch .ics Sheets
+  // ------------------------------------------------------------------
+  function openProSheet() {
+    var ent = DB.getEntitlement();
+    var proActive = isPro();
+
+    var compareGrid = el(
+      "div",
+      { cls: "tier-compare" },
+      el(
+        "div",
+        { cls: "tier-box" },
+        el("h3", null, t("stdDescTitle"), el("span", { cls: "tier-badge" }, t("tierStd"))),
+        el(
+          "ul",
+          { cls: "tier-list" },
+          el("li", null, t("stdFeat1")),
+          el("li", null, t("stdFeat2")),
+          el("li", null, t("stdFeat3"))
+        )
+      ),
+      el(
+        "div",
+        { cls: "tier-box featured" },
+        el("h3", null, t("proDescTitle"), el("span", { cls: "tier-badge is-pro" }, t("tierPro"))),
+        el(
+          "ul",
+          { cls: "tier-list" },
+          el("li", null, t("proFeat1")),
+          el("li", null, t("proFeat2")),
+          el("li", null, t("proFeat3"))
+        )
+      )
+    );
+
+    var txnInput = el("input", { type: "text", placeholder: "txn_01h8xyz..." });
+    var bodyNodes = [compareGrid];
+
+    if (proActive) {
+      bodyNodes.push(
+        el(
+          "div",
+          { cls: "banner info" },
+          el("span", null, t("proActiveMsg") + (ent.transaction_id ? " (" + ent.transaction_id + ")" : ""))
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            cls: "btn-secondary",
+            style: { "margin-top": "8px" },
+            onclick: function () {
+              DB.downgradeToStandard().then(function () {
+                closeSheet();
+                refreshState();
+              });
+            }
+          },
+          t("tierStd")
+        )
+      );
+    } else {
+      bodyNodes.push(
+        el(
+          "button",
+          {
+            type: "button",
+            cls: "btn-primary",
+            onclick: function () {
+              var curTheme = document.documentElement.getAttribute("data-theme") || "light";
+              BILL.openCheckout({ theme: curTheme, locale: curLang() }, function (receipt) {
+                DB.activatePro(receipt).then(function () {
+                  trackUmamiEvent("pro-upgraded", { source: "paddle" });
+                  closeSheet();
+                  showToast(t("proActiveMsg"));
+                  refreshState();
+                });
+              }).catch(function (err) {
+                showToast(err && err.message ? err.message : "Paddle Checkout unavailable.");
+              });
+            }
+          },
+          t("checkoutBtn")
+        ),
+        el(
+          "form",
+          {
+            style: { "margin-top": "14px" },
+            onsubmit: function (e) {
+              e.preventDefault();
+              var code = txnInput.value.trim();
+              if (!BILL.validateTransactionId(code)) {
+                showToast("Enter a valid Paddle Transaction ID (txn_...).");
+                return;
+              }
+              DB.activatePro({ source: "paddle-restore", transaction_id: code }).then(function () {
+                trackUmamiEvent("pro-restored", { source: "txn" });
+                closeSheet();
+                showToast(t("proActiveMsg"));
+                refreshState();
+              });
+            }
+          },
+          el("div", { cls: "field" }, el("label", null, t("restoreTxnLbl")), txnInput),
+          el("button", { type: "submit", cls: "btn-secondary" }, t("restoreTxnBtn"))
+        )
+      );
+    }
+
+    openSheet(t("proSheetTitle"), el("div", null, bodyNodes));
+  }
+
+  function openPdfProfilesSheet() {
+    var cfg = DB.getSettings();
+    var profiles = Array.isArray(cfg.pdf_profiles) ? cfg.pdf_profiles.slice() : [];
+    var validCats = { training: 1, match: 1, team: 1, individual: 1, meal: 1, travel: 1, club: 1, u23: 1, off: 1, personal: 1 };
+    var catAliases = { medical: "individual", physio: "individual", meeting: "team" };
+
+    var nameIn = el("input", { type: "text", placeholder: "e.g. Academy / First Team", required: true });
+    var durIn = el("input", { type: "number", min: 30, max: 240, step: 5, value: cfg.training_duration || 90 });
+    var rulesIn = el("textarea", { rows: 3, placeholder: "cryo=individual\ntactical=team\nfriendly=match" });
+    var muteIn = el("input", { type: "text", placeholder: "u17, optional media" });
+
+    var existingNodes = profiles.length
+      ? el(
+          "div",
+          { cls: "todo-list", style: { "margin-bottom": "14px" } },
+          profiles.map(function (p) {
+            return el(
+              "div",
+              { cls: "todo-item" },
+              el(
+                "div",
+                { style: { flex: "1" } },
+                el("strong", null, p.name),
+                el("div", { cls: "sub-note" }, (p.rules ? p.rules.length : 0) + " rules · " + (p.training_duration || 90) + " min")
+              ),
+              el(
+                "button",
+                {
+                  type: "button",
+                  cls: "icon-btn",
+                  onclick: function () {
+                    var nextList = profiles.filter(function (x) { return x.id !== p.id; });
+                    var nextActive = cfg.active_pdf_profile === p.id ? "default" : cfg.active_pdf_profile;
+                    DB.saveSettings(Object.assign({}, DB.getSettings(), {
+                      pdf_profiles: nextList,
+                      active_pdf_profile: nextActive
+                    })).then(function () {
+                      refreshState();
+                      openPdfProfilesSheet();
+                    });
+                  }
+                },
+                icon("trash")
+              )
+            );
+          })
+        )
+      : null;
+
+    var form = el(
+      "form",
+      {
+        onsubmit: function (e) {
+          e.preventDefault();
+          var nm = nameIn.value.trim();
+          if (!nm) return;
+          var parsedRules = [];
+          (rulesIn.value || "").split(/\r?\n/).forEach(function (line) {
+            var parts = line.split("=");
+            if (parts.length >= 2) {
+              var kw = parts[0].trim().toLowerCase();
+              var rawCat = parts[1].trim().toLowerCase();
+              var cat = catAliases[rawCat] || rawCat;
+              if (kw && validCats[cat]) parsedRules.push({ keyword: kw, category: cat });
+            }
+          });
+          var muteWords = (muteIn.value || "")
+            .split(",")
+            .map(function (s) { return s.trim().toLowerCase(); })
+            .filter(Boolean);
+
+          var newProf = {
+            id: "prof_" + DB.newId().slice(0, 10),
+            name: nm,
+            training_duration: Math.max(30, Math.min(240, Number(durIn.value) || 90)),
+            rules: parsedRules,
+            auto_mute: muteWords
+          };
+          var nextProfiles = profiles.concat([newProf]);
+          DB.saveSettings(Object.assign({}, DB.getSettings(), {
+            pdf_profiles: nextProfiles,
+            active_pdf_profile: newProf.id
+          })).then(function () {
+            closeSheet();
+            refreshState();
+          });
+        }
+      },
+      existingNodes,
+      el("div", { cls: "field" }, el("label", null, t("titleLbl")), nameIn),
+      el("div", { cls: "field" }, el("label", null, t("defTrain")), durIn),
+      el("div", { cls: "field" }, el("label", null, "Keyword = Category (training, match, meeting, medical, individual, meal, travel)"), rulesIn),
+      el("div", { cls: "field" }, el("label", null, "Auto-mute keywords (comma-separated)"), muteIn),
+      el("button", { type: "submit", cls: "btn-primary" }, t("saveChangesBtn"))
+    );
+
+    openSheet(t("manageProfilesBtn"), form);
+  }
+
+  function openBatchIcsSheet() {
+    var rangeSel = el(
+      "select",
+      null,
+      el("option", { value: "week" }, t("icsRangeWeek")),
+      el("option", { value: "4weeks", selected: true }, t("icsRange4w")),
+      el("option", { value: "all" }, t("icsRangeAll"))
+    );
+    var filterSel = el(
+      "select",
+      null,
+      el("option", { value: "all", selected: true }, t("icsFilterAll")),
+      el("option", { value: "club" }, t("icsFilterClub")),
+      el("option", { value: "personal" }, t("icsFilterPers"))
+    );
+    var alarmSel = el(
+      "select",
+      null,
+      el("option", { value: "0" }, t("icsAlarmNone")),
+      el("option", { value: "15", selected: true }, t("icsAlarm15")),
+      el("option", { value: "30" }, t("icsAlarm30"))
+    );
+
+    var form = el(
+      "form",
+      {
+        onsubmit: function (e) {
+          e.preventDefault();
+          var mon = S.weekMonday || E.mondayOf(todayIso());
+          var events;
+          var suffix = rangeSel.value;
+          if (rangeSel.value === "week") {
+            events = DB.listEvents(mon, E.addDays(mon, 6));
+          } else if (rangeSel.value === "4weeks") {
+            events = DB.listEvents(mon, E.addDays(mon, 27));
+          } else {
+            events = DB.listEvents();
+          }
+          var ics = E.exportIcs(events, "möbius Pro Schedule", {
+            categoryFilter: filterSel.value,
+            alarmMinutes: Number(alarmSel.value)
+          });
+          triggerDownload("moebius-" + suffix + "-" + mon + ".ics", ics, "text/calendar;charset=utf-8");
+          closeSheet();
+        }
+      },
+      el("div", { cls: "field" }, el("label", null, t("icsRangeLbl")), rangeSel),
+      el("div", { cls: "field" }, el("label", null, t("icsFilterLbl")), filterSel),
+      el("div", { cls: "field" }, el("label", null, t("icsAlarmLbl")), alarmSel),
+      el("button", { type: "submit", cls: "btn-primary" }, t("downloadIcs"))
+    );
+
+    openSheet(t("batchIcsTitle"), form);
+  }
+
   function openSettingsSheet() {
     var cfg = S.data.settings;
     var langSel = el(
@@ -1609,7 +2098,7 @@
       {
         onsubmit: function (e) {
           e.preventDefault();
-          DB.saveSettings({
+          DB.saveSettings(Object.assign({}, DB.getSettings(), {
             language: langSel.value,
             theme: themeSel.value,
             day_start: startIn.value,
@@ -1625,10 +2114,21 @@
             evening_time: eveTimeIn.value,
             upload_enabled: upOnIn.checked,
             upload_time: upTimeIn.value
-          }).then(function () { closeSheet(); refreshState(); });
+          })).then(function () { closeSheet(); refreshState(); });
         }
       },
       restoreIn,
+      el(
+        "div",
+        { cls: "pro-lock-bar", style: { "margin-bottom": "14px" } },
+        el(
+          "div",
+          { cls: "pro-lock-text" },
+          el("strong", null, t("proSheetTitle")),
+          isPro() ? t("proActiveMsg") : t("loadTrendTeaser")
+        ),
+        el("button", { type: "button", cls: "action-pill", onclick: openProSheet }, isPro() ? t("tierPro") : t("upgradePro"))
+      ),
       el("div", { cls: "field" }, el("label", null, t("langLabel")), langSel),
       el("div", { cls: "field" }, el("label", null, t("themeLabel")), themeSel),
       el("div", { cls: "field-row" }, el("div", { cls: "field" }, el("label", null, t("dayStart")), startIn), el("div", { cls: "field" }, el("label", null, t("dayEnd")), endIn)),

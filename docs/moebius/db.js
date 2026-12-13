@@ -31,7 +31,17 @@
     upload_enabled: true,
     upload_time: "18:00",
     theme: "light",
-    language: initialLanguage()
+    language: initialLanguage(),
+    active_pdf_profile: "default",
+    pdf_profiles: []
+  };
+
+  var DEFAULT_ENTITLEMENT = {
+    tier: "standard",
+    source: null,
+    transaction_id: null,
+    customer_email: null,
+    activated_at: null
   };
 
   function newId() {
@@ -68,7 +78,8 @@
     events: {},
     todos: {},
     muted: {},
-    sent: {}
+    sent: {},
+    entitlement: Object.assign({}, DEFAULT_ENTITLEMENT)
   };
 
   function openIdb() {
@@ -129,7 +140,8 @@
       events: mem.events,
       todos: mem.todos,
       muted: Object.keys(mem.muted),
-      sent: mem.sent
+      sent: mem.sent,
+      entitlement: mem.entitlement
     };
   }
 
@@ -145,6 +157,17 @@
       data.muted.forEach(function (k) { mem.muted[k] = true; });
     }
     mem.sent = data.sent && typeof data.sent === "object" ? data.sent : {};
+    if (data.entitlement && typeof data.entitlement === "object") {
+      mem.entitlement = {
+        tier: data.entitlement.tier === "pro" ? "pro" : "standard",
+        source: data.entitlement.source || null,
+        transaction_id: data.entitlement.transaction_id || null,
+        customer_email: data.entitlement.customer_email || null,
+        activated_at: data.entitlement.activated_at || null
+      };
+    } else {
+      mem.entitlement = Object.assign({}, DEFAULT_ENTITLEMENT);
+    }
   }
 
   function persist() {
@@ -188,7 +211,33 @@
     mem.todos = {};
     mem.muted = {};
     mem.sent = {};
+    mem.entitlement = Object.assign({}, DEFAULT_ENTITLEMENT);
     return persist();
+  }
+
+  function getEntitlement() {
+    return Object.assign({}, mem.entitlement);
+  }
+
+  function isPro() {
+    return mem.entitlement.tier === "pro";
+  }
+
+  function activatePro(receipt) {
+    var r = receipt || {};
+    mem.entitlement = {
+      tier: "pro",
+      source: r.source || "paddle",
+      transaction_id: r.transaction_id || null,
+      customer_email: r.customer_email || null,
+      activated_at: r.activated_at || new Date().toISOString()
+    };
+    return persist().then(function () { return getEntitlement(); });
+  }
+
+  function downgradeToStandard() {
+    mem.entitlement = Object.assign({}, DEFAULT_ENTITLEMENT);
+    return persist().then(function () { return getEntitlement(); });
   }
 
   function getSettings() {
@@ -455,7 +504,11 @@
     wasNotificationSent: wasNotificationSent,
     markNotificationSent: markNotificationSent,
     exportBackup: exportBackup,
-    importBackup: importBackup
+    importBackup: importBackup,
+    getEntitlement: getEntitlement,
+    isPro: isPro,
+    activatePro: activatePro,
+    downgradeToStandard: downgradeToStandard
   };
 
   root.MoebiusDB = api;

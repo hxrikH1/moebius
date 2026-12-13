@@ -77,6 +77,7 @@ möbius/
 │       ├── db.js               # On-device IndexedDB persistence & .json backup/restore
 │       ├── engine.js           # Client-side schedule, EN/DE/IT chat & .ics engine
 │       ├── pdf-parser.js       # In-browser spatial & color PDF schedule parser
+│       ├── billing.js          # Paddle Billing v2 overlay checkout & Pro entitlements
 │       ├── app.js              # Serverless PWA UI controller
 │       ├── sw.js               # Offline-first Service Worker (scoped to /moebius/)
 │       ├── vendor/             # Self-hosted Mozilla pdf.js (zero external CDNs)
@@ -196,6 +197,7 @@ If you enable local password protection (`--auth` / `MOEBIUS_AUTH=1`) on a share
 ```powershell
 .\.venv\Scripts\python.exe -m moebius.account create mirko
 .\.venv\Scripts\python.exe -m moebius.account password mirko
+.\.venv\Scripts\python.exe -m moebius.account tier mirko pro
 .\.venv\Scripts\python.exe -m moebius.account list
 .\.venv\Scripts\python.exe -m moebius.account delete mirko
 ```
@@ -217,6 +219,26 @@ Create a compressed local `.zip` backup in `./data/backups/` (keeps the latest 1
 - **Ask about free time:** `"When am I free on Thursday?"` / `"Wann habe ich Donnerstag frei?"` / `"Quando sono libero giovedì?"`
 - **Ask about upcoming sessions:** `"When is the next match?"` / `"Wie sieht meine Woche aus?"` / `"Quando è la prossima partita?"`
 - **Delete personal entry:** `"Delete yoga"` / `"Lösche Laufen morgen"` / `"Cancella corsa domani"`
+
+---
+
+## möbius Standard vs. möbius Pro & Paddle Billing v2 Setup
+
+- **möbius Standard (Free):** Trilingual weekly PDF parser, daily merged blocks, free recovery windows, rule-based chat, single-week load strip, and single-week `.ics` export.
+- **möbius Pro:**
+  1. **6-Week Training-Load Trend Chart** in the *Week* tab (interactive Club + Personal hours bars across 6 weeks).
+  2. **Custom Club PDF Template Profiles** in the *Plan* tab (custom `keyword=category` rules, custom default training minutes, and `auto_mute` keywords).
+  3. **Batch `.ics` Calendar Export** (4-week or full-schedule range, Club/Personal filter, and `15 min` / `30 min` native `VALARM` calendar alerts).
+
+To enable live or sandbox **Paddle Billing v2** checkout on `https://komplexitaet.online/moebius`, open `docs/moebius/billing.js` and fill in `PADDLE_CONFIG`:
+
+```javascript
+var PADDLE_CONFIG = {
+  environment: "sandbox", // switch to "production" when going live
+  clientToken: "test_...", // Paddle -> Developer Tools -> Authentication -> Client-side tokens
+  proPriceId: "pri_..."    // Paddle -> Catalog -> Products -> möbius Pro -> Price ID
+};
+```
 
 ---
 
