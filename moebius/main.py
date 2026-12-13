@@ -116,7 +116,7 @@ def _is_allowed_cloud_host(hostname: str) -> bool:
     allowed = config.get_allowed_hosts()
     if "*" in allowed or hostname in allowed or hostname in ALLOWED_LOCAL_HOSTS:
         return True
-    return hostname.endswith((".onrender.com", ".up.railway.app", ".fly.dev"))
+    return hostname.endswith((".onrender.com", ".up.railway.app", ".fly.dev", ".trycloudflare.com", ".ngrok-free.app"))
 
 
 @app.middleware("http")
@@ -125,15 +125,16 @@ async def local_security_gate(request: Request, call_next):
     client_host = request.client.host if request.client else "127.0.0.1"
     is_webhook = request.url.path == "/api/webhooks/paddle"
 
-    if config.is_cloud_deployment():
-        if not _is_allowed_cloud_host(hostname):
-            return JSONResponse({"error": "Disallowed Host header."}, status_code=403)
-    else:
-        if not _is_loopback_addr(hostname) or not _is_loopback_addr(client_host):
-            return JSONResponse(
-                {"error": "möbius is strictly local-only and accepts connections from localhost/127.0.0.1 only."},
-                status_code=403,
-            )
+    if not is_webhook:
+        if config.is_cloud_deployment():
+            if not _is_allowed_cloud_host(hostname):
+                return JSONResponse({"error": "Disallowed Host header."}, status_code=403)
+        else:
+            if not _is_loopback_addr(hostname) or not _is_loopback_addr(client_host):
+                return JSONResponse(
+                    {"error": "möbius is strictly local-only and accepts connections from localhost/127.0.0.1 only."},
+                    status_code=403,
+                )
 
     content_len = request.headers.get("content-length")
     max_body = config.MAX_PDF_BYTES + 100_000 if request.url.path == "/api/plan/parse" else 500_000
