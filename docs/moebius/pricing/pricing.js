@@ -36,8 +36,10 @@
 
   function adjustNavLinks() {
     var onRootRoute = window.location.pathname.indexOf("/moebius/") === -1;
-    if (onRootRoute && backLink) {
-      backLink.setAttribute("href", "/");
+    if (onRootRoute) {
+      if (backLink) backLink.setAttribute("href", "/");
+      var acctLink = document.getElementById("account-link");
+      if (acctLink) acctLink.setAttribute("href", "/account");
     }
   }
 

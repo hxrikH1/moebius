@@ -402,13 +402,68 @@ def sync_paddle_env_js(target_path: Optional[str] = None, dotenv_path: Optional[
     return out_path
 
 
+def ensure_webhook_destination(destination_url: str, api_key: str) -> Dict[str, Any]:
+    """Idempotently create (never delete) the permanent Paddle Sandbox webhook destination
+    and write its `endpoint_secret_key` (`pdl_ntfset_...`) into `.env` as `PADDLE_WEBHOOK_SECRET`.
+    """
+    from paddle_billing import Client, Environment, Options
+    from paddle_billing.Entities.Events import EventTypeName
+    from paddle_billing.Entities.NotificationSettings import NotificationSettingType
+    from paddle_billing.Resources.NotificationSettings.Operations import CreateNotificationSetting
+
+    client = Client(api_key, options=Options(Environment.SANDBOX))
+    existing = [n for n in client.notification_settings.list() if n.destination == destination_url]
+    if existing:
+        ns = existing[0]
+        was_created = False
+    else:
+        ns = client.notification_settings.create(
+            CreateNotificationSetting(
+                description="möbius Fulfillment Webhook (Sandbox)",
+                destination=destination_url,
+                type=NotificationSettingType.Url,
+                include_sensitive_fields=False,
+                subscribed_events=[
+                    EventTypeName.SubscriptionCreated,
+                    EventTypeName.SubscriptionUpdated,
+                    EventTypeName.SubscriptionCanceled,
+                    EventTypeName.SubscriptionActivated,
+                    EventTypeName.SubscriptionTrialing,
+                    EventTypeName.SubscriptionPastDue,
+                    EventTypeName.SubscriptionPaused,
+                    EventTypeName.SubscriptionResumed,
+                    EventTypeName.CustomerCreated,
+                    EventTypeName.CustomerUpdated,
+                    EventTypeName.TransactionCompleted,
+                ],
+            )
+        )
+        was_created = True
+
+    env_path = os.path.join(config.ROOT_DIR, ".env")
+    lines = open(env_path, "r", encoding="utf-8").read().splitlines() if os.path.isfile(env_path) else []
+    kv = [l for l in lines if not l.startswith("PADDLE_WEBHOOK_SECRET=")]
+    kv.append(f"PADDLE_WEBHOOK_SECRET={ns.endpoint_secret_key}")
+    with open(env_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(kv) + "\n")
+
+    return {
+        "id": ns.id,
+        "destination": ns.destination,
+        "active": ns.active,
+        "created": was_created,
+        "saved_webhook_secret_to_env": True,
+    }
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Provision möbius catalog in Paddle Sandbox.")
-    parser.add_argument("--sync-billing-js", action="store_true", help="Write Pro price IDs into docs/moebius/billing.js")
+    parser.add_argument("--sync-billing-js", action="store_true", help="Write Pro price IDs into docs/moebius/tiers.js")
     parser.add_argument("--sync-env", action="store_true", help="Generate docs/moebius/paddle-env.js from .env without calling Paddle API")
+    parser.add_argument("--create-webhook", metavar="HTTPS_URL", help="Idempotently create Sandbox webhook destination and save PADDLE_WEBHOOK_SECRET to .env")
     args = parser.parse_args(argv)
 
-    if args.sync_env and not args.sync_billing_js:
+    if args.sync_env and not args.sync_billing_js and not args.create_webhook:
         written = sync_paddle_env_js()
         print(f"Synced public Paddle client config to {written}")
         return 0
@@ -417,6 +472,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not api_key:
         print("ERROR: PADDLE_SANDBOX_API_KEY not found in .env or environment.", file=sys.stderr)
         return 2
+
+    if args.create_webhook:
+        wh_info = ensure_webhook_destination(args.create_webhook, api_key)
+        print(json.dumps(wh_info, indent=2))
+        if not args.sync_billing_js:
+            return 0
 
     client = PaddleSandboxClient(api_key=api_key)
     summary = provision_catalog(client)

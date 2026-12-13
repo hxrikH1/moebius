@@ -13,7 +13,7 @@ def test_mysql_schema_statements_are_valid_innodb_utf8mb4():
     with open(config.SCHEMA_PATH, "r", encoding="utf-8") as f:
         sql = f.read()
     stmts = db.parse_schema_statements(sql)
-    assert len(stmts) == 8
+    assert len(stmts) == 10
     expected_tables = [
         "users",
         "plans",
@@ -23,6 +23,8 @@ def test_mysql_schema_statements_are_valid_innodb_utf8mb4():
         "sent_notifications",
         "muted_titles",
         "login_attempts",
+        "customers",
+        "subscriptions",
     ]
     for tbl in expected_tables:
         assert any(f"CREATE TABLE IF NOT EXISTS {tbl}" in s for s in stmts)
@@ -42,6 +44,11 @@ def test_rejects_non_local_database_hosts():
         config.assert_local_host("0.0.0.0", "--host")
     with pytest.raises(RuntimeError, match="strictly local-only"):
         config.assert_local_host("192.168.1.50", "MOEBIUS_DB_HOST")
+
+    # Cloud deployment mode permits cloud MySQL and 0.0.0.0 bind host
+    with patch.dict(os.environ, {"MOEBIUS_DEPLOYMENT_MODE": "cloud"}):
+        assert config.assert_local_host("db.remote-cloud.example.com", "MOEBIUS_DB_HOST") == "db.remote-cloud.example.com"
+        assert config.assert_local_host("0.0.0.0", "--host") == "0.0.0.0"
 
 
 def test_local_disk_file_engine_persists_across_reloads():

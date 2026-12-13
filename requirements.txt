@@ -21,6 +21,7 @@ itsdangerous==2.2.0
 multidict==7.2.1
 opentelemetry-api==1.46.1
 packaging==26.4
+paddle-python-sdk==1.20.1
 pdfminer.six==20260107
 pdfplumber==0.11.11
 pillow==13.0.0
@@ -34,6 +35,7 @@ PyMySQL==1.2.4
 pypdfium2==5.15.2
 pytest==9.2.0
 python-multipart==0.0.34
+requests==2.34.2
 starlette==1.10.0
 typing-inspection==0.4.5
 typing_extensions==4.16.0

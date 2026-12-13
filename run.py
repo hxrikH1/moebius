@@ -25,28 +25,32 @@ def _local_mysql_reachable(host: str, port: int) -> bool:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Start the local-only möbius PWA server.")
+    from moebius.config import DB_HOST, DB_PORT, assert_local_host, is_cloud_deployment
+
+    cloud = is_cloud_deployment()
+    default_host = "0.0.0.0" if cloud else "127.0.0.1"
+    default_port = int(os.environ.get("PORT", "8740"))
+
+    parser = argparse.ArgumentParser(description="Start the möbius PWA & Paddle Billing server.")
     parser.add_argument(
         "--host",
-        default="127.0.0.1",
-        help="Loopback bind host (only 127.0.0.1, ::1, or localhost allowed)",
+        default=default_host,
+        help="Bind host (127.0.0.1 in local mode; 0.0.0.0 in cloud mode)",
     )
-    parser.add_argument("--port", type=int, default=8740, help="Local port (default: 8740)")
+    parser.add_argument("--port", type=int, default=default_port, help="HTTP port (default: $PORT or 8740)")
     parser.add_argument(
         "--engine",
         choices=["auto", "mysql", "file", "memory"],
         default="auto",
-        help="Local storage engine: 'mysql' (127.0.0.1), 'file' (./data/moebius_local.json), or 'auto' (default)",
+        help="Storage engine: 'mysql', 'file' (./data/moebius_local.json), or 'auto' (default)",
     )
-    parser.add_argument("--auth", action="store_true", help="Require local account sign-in on localhost")
+    parser.add_argument("--auth", action="store_true", help="Require account sign-in")
     args = parser.parse_args()
-
-    from moebius.config import DB_HOST, DB_PORT, assert_local_host
 
     bind_host = assert_local_host(args.host, "--host")
     assert_local_host(DB_HOST, "MOEBIUS_DB_HOST")
 
-    if args.auth:
+    if args.auth or cloud:
         os.environ["MOEBIUS_AUTH"] = "1"
 
     chosen_engine = args.engine

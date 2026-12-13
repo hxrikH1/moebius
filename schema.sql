@@ -103,3 +103,29 @@ CREATE TABLE IF NOT EXISTS login_attempts (
     attempted_at DOUBLE NOT NULL,
     INDEX idx_attempts_key_time (attempt_key, attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS customers (
+    customer_id VARCHAR(64) PRIMARY KEY,
+    email VARCHAR(190) NOT NULL DEFAULT '',
+    last_event_at VARCHAR(40) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_customers_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+    subscription_id VARCHAR(64) PRIMARY KEY,
+    customer_id VARCHAR(64) NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    price_id VARCHAR(64) NOT NULL DEFAULT '',
+    product_id VARCHAR(64) NOT NULL DEFAULT '',
+    scheduled_change_action VARCHAR(32) NULL,
+    scheduled_change_at VARCHAR(40) NULL,
+    last_event_at VARCHAR(40) NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_subscriptions_customer (customer_id),
+    INDEX idx_subscriptions_status (status),
+    CONSTRAINT fk_subscriptions_customer FOREIGN KEY (customer_id) REFERENCES customers(customer_id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+

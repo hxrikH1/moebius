@@ -23,6 +23,33 @@ PRO_FEATURES = {
     "batch_ics_export",
 }
 
+# Statuses that grant Pro access (per product policy: active, trialing, and past_due grace period).
+# Scheduled changes (e.g. scheduled_change_action='cancel' or 'pause') do NOT revoke access early;
+# access is revoked only when `status` transitions to 'paused' or 'canceled'.
+ACCESS_GRANTING_STATUSES = {"active", "trialing", "past_due"}
+FREE_STANDARD_PRODUCT_IDS = {"pro_01m9qxwbq4pcn0xmvjwmkc0k5x"}
+FREE_STANDARD_PRICE_IDS = {"pri_01m9qxwc6fs72p9d0q4haga0cg", "pri_01m9qxwce89nv3ps2bvswmngy9"}
+
+
+def subscription_grants_pro_access(subscription: Optional[Dict[str, Any]]) -> bool:
+    """Decide whether a mirrored Paddle subscription record currently grants paid Pro access.
+
+    - Treats `active`, `trialing`, and `past_due` (grace period) as access-granting.
+    - Ignores `scheduled_change_action` (`cancel` / `pause`) until `status` actually changes.
+    - Revokes access when `status` is `canceled`, `paused`, or otherwise non-active.
+    - Excludes free Standard-tier subscriptions if mirrored.
+    """
+    if not subscription or not isinstance(subscription, dict):
+        return False
+    status = str(subscription.get("status") or "").strip().lower()
+    if status not in ACCESS_GRANTING_STATUSES:
+        return False
+    product_id = str(subscription.get("product_id") or "").strip()
+    price_id = str(subscription.get("price_id") or "").strip()
+    if product_id in FREE_STANDARD_PRODUCT_IDS or price_id in FREE_STANDARD_PRICE_IDS:
+        return False
+    return True
+
 
 def normalize_tier(value: Optional[str]) -> str:
     t = (value or "standard").strip().lower()

@@ -67,6 +67,7 @@
       clientToken: token,
       countryCode: validCountry,
       customerEmail: cfg.customerEmail ? String(cfg.customerEmail).trim() : null,
+      userId: cfg.userId ? Number(cfg.userId) : null,
       serverMode: Boolean(cfg.serverMode)
     };
   }
@@ -242,6 +243,9 @@
       };
       if (email) {
         checkoutParams.customer = { email: email };
+      }
+      if (cfg.userId) {
+        checkoutParams.customData = { moebius_user_id: String(cfg.userId) };
       }
       Paddle.Checkout.open(checkoutParams);
     });

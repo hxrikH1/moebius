@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f5f8" id="meta-theme-color">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://cloud.umami.is https://api-gateway.umami.dev https://*.umami.is https://*.umami.dev; object-src 'none'; base-uri 'self'">
+  <title>möbius — Account &amp; Billing</title>
+  <link rel="icon" href="../icon-192.png">
+  <link rel="apple-touch-icon" href="../icon-180.png">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .account-shell {
+      max-width: 580px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+    .account-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      gap: 10px;
+    }
+    .account-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-card);
+      padding: 24px 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+    .account-card h1, .account-card h2 {
+      margin: 0 0 8px;
+      letter-spacing: -0.02em;
+    }
+    .account-sub {
+      color: var(--ink-muted);
+      font-size: 14px;
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .kv-row code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .status-pill.active, .status-pill.trialing {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: transparent;
+    }
+    .status-pill.past_due {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: transparent;
+    }
+    .status-pill.canceled, .status-pill.paused {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: transparent;
+    }
+    .msg-banner {
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .msg-banner.error {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid var(--red);
+    }
+    .msg-banner.info {
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .auth-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="account-shell">
+    <header class="account-nav">
+      <a href="/" class="brand-pill" id="home-link" style="text-decoration:none; color:inherit;">
+        <span class="brand-mark">∞</span>
+        <span>möbius</span>
+      </a>
+      <div style="display:flex; gap:8px;">
+        <a href="/pricing" class="action-pill secondary" id="pricing-link" style="text-decoration:none;">Pricing</a>
+        <a href="/" class="action-pill secondary" id="app-link" style="text-decoration:none;">Open App →</a>
+      </div>
+    </header>
+
+    <div id="account-alert" class="msg-banner error" hidden role="alert"></div>
+
+    <main id="account-root"></main>
+  </div>
+
+  <script src="./account.js"></script>
+</body>
+</html>

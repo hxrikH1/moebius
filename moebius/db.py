@@ -21,7 +21,7 @@ import uuid
 from contextlib import contextmanager
 from typing import Any, Dict, Iterable, List, Optional, Set
 
-from . import config
+from . import billing, config
 
 DEFAULT_SETTINGS: Dict[str, Any] = {
     "day_start": "08:00",
@@ -226,6 +226,8 @@ class _LocalStore:
             self.sent: Dict[tuple, float] = {}
             self.muted: Set[tuple] = set()
             self.attempts: List[tuple] = []
+            self.customers: Dict[str, Dict[str, Any]] = {}
+            self.subscriptions: Dict[str, Dict[str, Any]] = {}
 
     def load_from_disk(self, path: str) -> None:
         with self.lock:
@@ -242,6 +244,8 @@ class _LocalStore:
             self.local_notifs = dict(raw.get("local_notifs", {}))
             self.sent = {(int(item[0]), item[1]): float(item[2]) for item in raw.get("sent", [])}
             self.muted = {(int(item[0]), item[1]) for item in raw.get("muted", [])}
+            self.customers = dict(raw.get("customers", {}))
+            self.subscriptions = dict(raw.get("subscriptions", {}))
 
     def flush_to_disk(self) -> None:
         if config.DB_ENGINE != "file":
@@ -260,6 +264,8 @@ class _LocalStore:
                 "local_notifs": self.local_notifs,
                 "sent": [[k[0], k[1], ts] for k, ts in self.sent.items()],
                 "muted": [[k[0], k[1]] for k in self.muted],
+                "customers": self.customers,
+                "subscriptions": self.subscriptions,
             }
             fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
             with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -469,6 +475,11 @@ def get_user_tier(user_id: int) -> str:
     u = get_user_by_id(user_id)
     if not u:
         return "standard"
+    cid = u.get("paddle_customer_id")
+    if cid:
+        subs = list_subscriptions_for_customer(str(cid))
+        if subs:
+            return "pro" if any(billing.subscription_grants_pro_access(s) for s in subs) else "standard"
     return "pro" if str(u.get("account_tier") or "standard").lower() == "pro" else "standard"
 
 
@@ -1147,6 +1158,8 @@ def export_all_tables() -> Dict[str, List[Dict[str, Any]]]:
         "local_notifications",
         "sent_notifications",
         "muted_titles",
+        "customers",
+        "subscriptions",
     ]
     if is_embedded_engine():
         with _local.lock:
@@ -1162,6 +1175,8 @@ def export_all_tables() -> Dict[str, List[Dict[str, Any]]]:
                 "muted_titles": [
                     {"user_id": k[0], "title_key": k[1]} for k in _local.muted
                 ],
+                "customers": list(_local.customers.values()),
+                "subscriptions": list(_local.subscriptions.values()),
             }
     snapshot: Dict[str, List[Dict[str, Any]]] = {}
     with connection() as con:
@@ -1170,3 +1185,338 @@ def export_all_tables() -> Dict[str, List[Dict[str, Any]]]:
                 cur.execute(f"SELECT * FROM `{tbl}`")
                 snapshot[tbl] = [dict(r) for r in cur.fetchall()]
     return snapshot
+
+
+# =====================================================================
+# Mirrored Paddle Customers & Subscriptions (Idempotent & Out-of-Order Safe)
+# =====================================================================
+
+def _now_iso() -> str:
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())
+
+
+def get_customer(customer_id: str) -> Optional[Dict[str, Any]]:
+    cid = (customer_id or "").strip()
+    if not cid:
+        return None
+    if is_embedded_engine():
+        with _local.lock:
+            rec = _local.customers.get(cid)
+            return dict(rec) if rec else None
+    with connection() as con:
+        with con.cursor() as cur:
+            cur.execute("SELECT * FROM customers WHERE customer_id = %s", (cid,))
+            row = cur.fetchone()
+            return dict(row) if row else None
+
+
+def get_customer_by_email(email: str) -> Optional[Dict[str, Any]]:
+    norm_email = (email or "").strip().lower()
+    if not norm_email:
+        return None
+    if is_embedded_engine():
+        with _local.lock:
+            for rec in _local.customers.values():
+                if (rec.get("email") or "").lower() == norm_email:
+                    return dict(rec)
+            return None
+    with connection() as con:
+        with con.cursor() as cur:
+            cur.execute("SELECT * FROM customers WHERE LOWER(email) = %s LIMIT 1", (norm_email,))
+            row = cur.fetchone()
+            return dict(row) if row else None
+
+
+def upsert_customer(
+    customer_id: str,
+    email: str,
+    event_at: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Idempotently upsert a Paddle customer row, guarding against stale out-of-order deliveries."""
+    cid = (customer_id or "").strip()
+    if not cid:
+        raise ValueError("customer_id is required")
+    norm_email = (email or "").strip().lower()
+    now_str = _now_iso()
+
+    existing = get_customer(cid)
+    if existing:
+        prev_evt = existing.get("last_event_at")
+        if prev_evt and event_at and event_at < prev_evt and existing.get("email"):
+            return existing
+        final_email = norm_email if norm_email else (existing.get("email") or "")
+        final_evt = max(filter(None, [prev_evt, event_at]), default=None)
+    else:
+        final_email = norm_email
+        final_evt = event_at
+
+    if is_embedded_engine():
+        with _local.lock:
+            created_str = existing["created_at"] if existing else now_str
+            rec = {
+                "customer_id": cid,
+                "email": final_email,
+                "last_event_at": final_evt,
+                "created_at": created_str,
+                "updated_at": now_str,
+            }
+            _local.customers[cid] = rec
+            _local.flush_to_disk()
+    else:
+        with connection() as con:
+            with con.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO customers (customer_id, email, last_event_at) "
+                    "VALUES (%s, %s, %s) "
+                    "ON DUPLICATE KEY UPDATE email = VALUES(email), last_event_at = VALUES(last_event_at)",
+                    (cid, final_email, final_evt),
+                )
+
+    link_user_to_paddle_customer(cid, email=final_email)
+    reconcile_customer_access(cid)
+    return get_customer(cid) or {"customer_id": cid, "email": final_email}
+
+
+def get_subscription(subscription_id: str) -> Optional[Dict[str, Any]]:
+    sid = (subscription_id or "").strip()
+    if not sid:
+        return None
+    if is_embedded_engine():
+        with _local.lock:
+            rec = _local.subscriptions.get(sid)
+            return dict(rec) if rec else None
+    with connection() as con:
+        with con.cursor() as cur:
+            cur.execute("SELECT * FROM subscriptions WHERE subscription_id = %s", (sid,))
+            row = cur.fetchone()
+            return dict(row) if row else None
+
+
+def list_subscriptions_for_customer(customer_id: str) -> List[Dict[str, Any]]:
+    cid = (customer_id or "").strip()
+    if not cid:
+        return []
+    if is_embedded_engine():
+        with _local.lock:
+            rows = [dict(s) for s in _local.subscriptions.values() if s.get("customer_id") == cid]
+            rows.sort(key=lambda r: str(r.get("updated_at") or ""), reverse=True)
+            return rows
+    with connection() as con:
+        with con.cursor() as cur:
+            cur.execute(
+                "SELECT * FROM subscriptions WHERE customer_id = %s ORDER BY updated_at DESC",
+                (cid,),
+            )
+            return [dict(r) for r in cur.fetchall()]
+
+
+def customer_has_pro_access(customer_id: str) -> bool:
+    return any(billing.subscription_grants_pro_access(s) for s in list_subscriptions_for_customer(customer_id))
+
+
+def upsert_subscription(
+    subscription_id: str,
+    customer_id: str,
+    status: str,
+    price_id: str,
+    product_id: str,
+    scheduled_change_action: Optional[str] = None,
+    scheduled_change_at: Optional[str] = None,
+    event_at: Optional[str] = None,
+    user_id: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Idempotently upsert a Paddle subscription row, tolerating out-of-order customer/subscription events."""
+    sid = (subscription_id or "").strip()
+    cid = (customer_id or "").strip()
+    if not sid or not cid:
+        raise ValueError("subscription_id and customer_id are required")
+
+    norm_status = (status or "").strip().lower()
+    now_str = _now_iso()
+
+    # Ensure placeholder customer row exists first in case subscription.created arrives before customer.created
+    if not get_customer(cid):
+        if is_embedded_engine():
+            with _local.lock:
+                _local.customers.setdefault(
+                    cid,
+                    {
+                        "customer_id": cid,
+                        "email": "",
+                        "last_event_at": None,
+                        "created_at": now_str,
+                        "updated_at": now_str,
+                    },
+                )
+        else:
+            with connection() as con:
+                with con.cursor() as cur:
+                    cur.execute(
+                        "INSERT IGNORE INTO customers (customer_id, email) VALUES (%s, %s)",
+                        (cid, ""),
+                    )
+
+    existing = get_subscription(sid)
+    if existing:
+        prev_evt = existing.get("last_event_at")
+        if prev_evt and event_at and event_at < prev_evt:
+            return existing
+        final_evt = max(filter(None, [prev_evt, event_at]), default=None)
+    else:
+        final_evt = event_at
+
+    if is_embedded_engine():
+        with _local.lock:
+            created_str = existing["created_at"] if existing else now_str
+            rec = {
+                "subscription_id": sid,
+                "customer_id": cid,
+                "status": norm_status,
+                "price_id": (price_id or "").strip(),
+                "product_id": (product_id or "").strip(),
+                "scheduled_change_action": scheduled_change_action,
+                "scheduled_change_at": scheduled_change_at,
+                "last_event_at": final_evt,
+                "created_at": created_str,
+                "updated_at": now_str,
+            }
+            _local.subscriptions[sid] = rec
+            _local.flush_to_disk()
+    else:
+        with connection() as con:
+            with con.cursor() as cur:
+                cur.execute(
+                    "INSERT INTO subscriptions "
+                    "(subscription_id, customer_id, status, price_id, product_id, "
+                    "scheduled_change_action, scheduled_change_at, last_event_at) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) "
+                    "ON DUPLICATE KEY UPDATE "
+                    "customer_id = VALUES(customer_id), "
+                    "status = VALUES(status), "
+                    "price_id = VALUES(price_id), "
+                    "product_id = VALUES(product_id), "
+                    "scheduled_change_action = VALUES(scheduled_change_action), "
+                    "scheduled_change_at = VALUES(scheduled_change_at), "
+                    "last_event_at = VALUES(last_event_at)",
+                    (
+                        sid,
+                        cid,
+                        norm_status,
+                        (price_id or "").strip(),
+                        (product_id or "").strip(),
+                        scheduled_change_action,
+                        scheduled_change_at,
+                        final_evt,
+                    ),
+                )
+
+    if user_id is not None:
+        link_user_to_paddle_customer(cid, user_id=user_id)
+    reconcile_customer_access(cid)
+    return get_subscription(sid) or {"subscription_id": sid, "customer_id": cid, "status": norm_status}
+
+
+def find_user_by_paddle_customer_id(customer_id: str) -> Optional[Dict[str, Any]]:
+    cid = (customer_id or "").strip()
+    if not cid:
+        return None
+    if is_embedded_engine():
+        with _local.lock:
+            for u in _local.users.values():
+                if u.get("paddle_customer_id") == cid:
+                    return dict(u)
+            return None
+    with connection() as con:
+        with con.cursor() as cur:
+            cur.execute("SELECT * FROM users WHERE paddle_customer_id = %s LIMIT 1", (cid,))
+            row = cur.fetchone()
+            return dict(row) if row else None
+
+
+def link_user_to_paddle_customer(
+    customer_id: str,
+    email: Optional[str] = None,
+    user_id: Optional[int] = None,
+    transaction_id: Optional[str] = None,
+) -> Optional[int]:
+    """Bind a Paddle `customer_id` to an internal `users` row safely."""
+    cid = (customer_id or "").strip()
+    if not cid:
+        return None
+
+    matched = find_user_by_paddle_customer_id(cid)
+    if not matched and user_id is not None:
+        cand = get_user_by_id(int(user_id))
+        if cand and (not cand.get("paddle_customer_id") or cand.get("paddle_customer_id") == cid):
+            matched = cand
+
+    norm_email = (email or "").strip().lower()
+    if not matched and norm_email:
+        cand = get_user_by_username(norm_email, require_password=False)
+        if cand and (not cand.get("paddle_customer_id") or cand.get("paddle_customer_id") == cid):
+            matched = cand
+
+    if not matched and not config.REQUIRE_LOCAL_AUTH:
+        all_users = list_users(only_authenticated=False)
+        if len(all_users) == 1:
+            u1 = get_user_by_id(all_users[0]["id"])
+            if u1 and (not u1.get("paddle_customer_id") or u1.get("paddle_customer_id") == cid):
+                matched = u1
+
+    if not matched:
+        return None
+
+    uid = int(matched["id"])
+    if is_embedded_engine():
+        with _local.lock:
+            u = _local.users.get(uid)
+            if u:
+                u["paddle_customer_id"] = cid
+                if transaction_id:
+                    u["paddle_transaction_id"] = transaction_id
+                _local.flush_to_disk()
+    else:
+        with connection() as con:
+            with con.cursor() as cur:
+                cur.execute(
+                    "UPDATE users SET paddle_customer_id = %s, "
+                    "paddle_transaction_id = COALESCE(%s, paddle_transaction_id) "
+                    "WHERE id = %s",
+                    (cid, transaction_id, uid),
+                )
+    return uid
+
+
+def reconcile_customer_access(
+    customer_id: str,
+    transaction_id: Optional[str] = None,
+    user_id: Optional[int] = None,
+) -> Optional[str]:
+    """Recompute and persist a user's `account_tier` from mirrored `subscriptions` rows."""
+    cid = (customer_id or "").strip()
+    if not cid:
+        return None
+    cust = get_customer(cid)
+    uid = link_user_to_paddle_customer(
+        cid,
+        email=(cust or {}).get("email"),
+        user_id=user_id,
+        transaction_id=transaction_id,
+    )
+    subs = list_subscriptions_for_customer(cid)
+    if not subs:
+        return None
+
+    active_subs = [s for s in subs if billing.subscription_grants_pro_access(s)]
+    has_pro = len(active_subs) > 0
+    chosen_sub = active_subs[0]["subscription_id"] if active_subs else subs[0]["subscription_id"]
+    new_tier = "pro" if has_pro else "standard"
+    if uid is not None:
+        set_user_tier(
+            uid,
+            new_tier,
+            paddle_customer_id=cid,
+            paddle_subscription_id=chosen_sub,
+            paddle_transaction_id=transaction_id,
+        )
+    return new_tier

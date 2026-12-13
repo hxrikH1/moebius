@@ -11,9 +11,23 @@ import os
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
+def is_cloud_deployment() -> bool:
+    """Return True when deployed to a cloud backend (Render, Railway, Fly.io, or explicit cloud mode)."""
+    mode = os.environ.get("MOEBIUS_DEPLOYMENT_MODE", "").strip().lower()
+    if mode == "cloud":
+        return True
+    if mode == "local":
+        return False
+    return any(os.environ.get(k) for k in ("RENDER", "RAILWAY_ENVIRONMENT", "FLY_APP_NAME"))
+
+
 def assert_local_host(host: str, label: str = "Host") -> str:
-    """Ensure a configured host resolves strictly to the local loopback interface."""
+    """Ensure a configured host resolves strictly to loopback in local mode, or is non-empty in cloud mode."""
     cleaned = (host or "").strip().lower()
+    if is_cloud_deployment():
+        if not cleaned:
+            raise RuntimeError(f"{label} must not be empty.")
+        return cleaned
     if cleaned in LOOPBACK_HOSTS:
         return cleaned
     try:
@@ -22,8 +36,8 @@ def assert_local_host(host: str, label: str = "Host") -> str:
     except ValueError:
         pass
     raise RuntimeError(
-        f"möbius is strictly local-only: {label}='{host}' is not a local loopback address "
-        "(allowed: 127.0.0.1, ::1, localhost)."
+        f"möbius local mode is strictly local-only: {label}='{host}' is not a loopback address "
+        "(set MOEBIUS_DEPLOYMENT_MODE=cloud when deploying on Render/Railway/Fly.io)."
     )
 
 
@@ -122,4 +136,48 @@ def get_paddle_client_config(dotenv_path: str | None = None) -> dict[str, str]:
         "environment": env_val,
         "clientToken": token_val,
     }
+
+
+def get_paddle_server_api_key(dotenv_path: str | None = None) -> str:
+    """Load the server-side Paddle API key (`pdl_sdbx_apikey_...` or `pdl_live_apikey_...`)."""
+    client_cfg = get_paddle_client_config(dotenv_path)
+    file_vars = _read_dotenv_vars(dotenv_path)
+    if client_cfg["environment"] == "sandbox":
+        key = os.environ.get("PADDLE_SANDBOX_API_KEY") or os.environ.get("PADDLE_API_KEY")
+        if key is None:
+            key = file_vars.get("PADDLE_SANDBOX_API_KEY") or file_vars.get("PADDLE_API_KEY")
+    else:
+        key = os.environ.get("PADDLE_API_KEY")
+        if key is None:
+            key = file_vars.get("PADDLE_API_KEY")
+    cleaned = (key or "").strip()
+    if not cleaned:
+        raise RuntimeError(
+            "Server-side Paddle API key (PADDLE_SANDBOX_API_KEY / PADDLE_API_KEY) is not set in .env."
+        )
+    return cleaned
+
+
+def get_paddle_webhook_secret(dotenv_path: str | None = None) -> str:
+    """Load the Paddle webhook notification signing secret (`PADDLE_WEBHOOK_SECRET`, `pdl_ntfset_...`)."""
+    file_vars = _read_dotenv_vars(dotenv_path)
+    raw = os.environ.get("PADDLE_WEBHOOK_SECRET")
+    if raw is None:
+        raw = file_vars.get("PADDLE_WEBHOOK_SECRET")
+    cleaned = (raw or "").strip()
+    if not cleaned:
+        raise RuntimeError("PADDLE_WEBHOOK_SECRET is not set in .env.")
+    if cleaned.startswith(("pdl_sdbx_apikey_", "pdl_live_apikey_")):
+        raise RuntimeError(
+            "PADDLE_WEBHOOK_SECRET is set to an API key instead of a webhook signing secret (pdl_ntfset_...)."
+        )
+    return cleaned
+
+
+def get_allowed_hosts(dotenv_path: str | None = None) -> set[str]:
+    file_vars = _read_dotenv_vars(dotenv_path)
+    raw = os.environ.get("MOEBIUS_ALLOWED_HOSTS") or file_vars.get("MOEBIUS_ALLOWED_HOSTS") or (
+        "komplexitaet.online,www.komplexitaet.online,localhost,127.0.0.1"
+    )
+    return {h.strip().lower() for h in raw.split(",") if h.strip()}
 

@@ -28,8 +28,10 @@
 
   var onRootRoute = window.location.pathname.indexOf("/moebius/") === -1;
   var openBtn = document.getElementById("open-app-btn");
-  if (onRootRoute && openBtn) {
-    openBtn.setAttribute("href", "/");
+  var billBtn = document.getElementById("manage-billing-btn");
+  if (onRootRoute) {
+    if (openBtn) openBtn.setAttribute("href", "/");
+    if (billBtn) billBtn.setAttribute("href", "/account");
   }
 
   var badgeEl = document.getElementById("welcome-badge");

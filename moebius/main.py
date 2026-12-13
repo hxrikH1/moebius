@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import ipaddress
+import json
 import logging
 import os
 import re
@@ -20,12 +21,12 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import auth, billing, chat, config, db, ical, icons, pdf_parser, scheduler
+from . import auth, billing, chat, config, db, ical, icons, paddle_fulfillment, pdf_parser, scheduler
 from . import schedule as s
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -111,26 +112,38 @@ app.add_middleware(
 )
 
 
+def _is_allowed_cloud_host(hostname: str) -> bool:
+    allowed = config.get_allowed_hosts()
+    if "*" in allowed or hostname in allowed or hostname in ALLOWED_LOCAL_HOSTS:
+        return True
+    return hostname.endswith((".onrender.com", ".up.railway.app", ".fly.dev"))
+
+
 @app.middleware("http")
 async def local_security_gate(request: Request, call_next):
-    # Enforce strictly local-only access (both Host header and peer IP must be loopback)
     hostname = (request.url.hostname or "").lower()
     client_host = request.client.host if request.client else "127.0.0.1"
-    if not _is_loopback_addr(hostname) or not _is_loopback_addr(client_host):
-        return JSONResponse(
-            {"error": "möbius is strictly local-only and accepts connections from localhost/127.0.0.1 only."},
-            status_code=403,
-        )
+    is_webhook = request.url.path == "/api/webhooks/paddle"
+
+    if config.is_cloud_deployment():
+        if not _is_allowed_cloud_host(hostname):
+            return JSONResponse({"error": "Disallowed Host header."}, status_code=403)
+    else:
+        if not _is_loopback_addr(hostname) or not _is_loopback_addr(client_host):
+            return JSONResponse(
+                {"error": "möbius is strictly local-only and accepts connections from localhost/127.0.0.1 only."},
+                status_code=403,
+            )
 
     content_len = request.headers.get("content-length")
     max_body = config.MAX_PDF_BYTES + 100_000 if request.url.path == "/api/plan/parse" else 500_000
     if content_len and content_len.isdigit() and int(content_len) > max_body:
         return JSONResponse({"error": "File too large (maximum 10 MB)."}, status_code=413)
 
-    if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.headers.get("x-moebius") != "1":
+    if not is_webhook and request.method in ("POST", "PUT", "PATCH", "DELETE") and request.headers.get("x-moebius") != "1":
         return JSONResponse({"error": "Invalid request origin header."}, status_code=403)
 
-    is_paddle_page = request.url.path.startswith(("/pricing", "/welcome", "/moebius"))
+    is_paddle_page = request.url.path.startswith(("/pricing", "/welcome", "/account", "/moebius"))
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin" if is_paddle_page else "no-referrer"
@@ -168,8 +181,19 @@ def db_session():
 
 
 def current_user(request: Request) -> int:
-    if not config.REQUIRE_LOCAL_AUTH:
+    if not config.REQUIRE_LOCAL_AUTH and not config.is_cloud_deployment():
+        uid = request.session.get("uid")
+        ver = request.session.get("ver")
+        if uid:
+            u = db.get_user_by_id(int(uid))
+            if u and int(u.get("token_version", 1)) == int(ver or 0):
+                return int(u["id"])
         return 1
+    return require_authenticated_session(request)
+
+
+def require_authenticated_session(request: Request) -> int:
+    """Strictly require a verified signed-in session (used by Account & Customer Portal)."""
     uid = request.session.get("uid")
     ver = request.session.get("ver")
     if not uid:
@@ -335,6 +359,12 @@ class LoginIn(BaseModel):
     password: str = Field(max_length=300)
 
 
+class RegisterIn(BaseModel):
+    username: str = Field(min_length=3, max_length=190)
+    password: str = Field(min_length=8, max_length=300)
+    display_name: str = Field("", max_length=120)
+
+
 class PasswordChangeIn(BaseModel):
     current_password: str = Field(max_length=300)
     new_password: str = Field(min_length=8, max_length=300)
@@ -380,6 +410,27 @@ def login(payload: LoginIn, request: Request, _con=Depends(db_session)):
     request.session["uid"] = user["id"]
     request.session["ver"] = int(user.get("token_version", 1))
     return {"authenticated": True, "username": user["username"]}
+
+
+@app.post("/api/auth/register")
+def register(payload: RegisterIn, request: Request, _con=Depends(db_session)):
+    uname = payload.username.strip().lower()
+    if not uname or len(uname) < 3:
+        raise HTTPException(422, "Valid email or username is required.")
+    if db.get_user_by_username(uname, require_password=False):
+        raise HTTPException(409, "An account with this email already exists.")
+    disp = _clean_str(payload.display_name, 120) or uname.split("@", 1)[0]
+    uid = db.create_user(uname, disp, auth.hash_password(payload.password))
+    # Auto-link if a Paddle customer with this email was already mirrored via webhook
+    if "@" in uname:
+        mirrored = db.get_customer_by_email(uname)
+        if mirrored:
+            db.link_user_to_paddle_customer(mirrored["customer_id"], email=uname, user_id=uid)
+            db.reconcile_customer_access(mirrored["customer_id"], user_id=uid)
+    request.session.clear()
+    request.session["uid"] = uid
+    request.session["ver"] = 1
+    return {"authenticated": True, "username": uname, "user_id": uid}
 
 
 @app.post("/api/auth/logout")
@@ -930,21 +981,24 @@ def health(_con=Depends(db_session)):
 DOCS_MOEBIUS_DIR = os.path.join(config.ROOT_DIR, "docs", "moebius")
 
 
-def _resolve_signed_in_email(request: Request) -> Optional[str]:
+def _resolve_signed_in_user(request: Request) -> Optional[Dict[str, Any]]:
     uid = request.session.get("uid")
     ver = request.session.get("ver")
     if uid:
         user = db.get_user_by_id(int(uid))
         if user and int(user.get("token_version", 1)) == int(ver or 0):
-            candidate = str(user.get("email") or user.get("username") or "").strip()
-            if "@" in candidate and "." in candidate.split("@", 1)[-1]:
-                return candidate
-    elif not config.REQUIRE_LOCAL_AUTH:
-        user = db.get_user_by_id(1)
-        if user:
-            candidate = str(user.get("email") or user.get("username") or "").strip()
-            if "@" in candidate and "." in candidate.split("@", 1)[-1]:
-                return candidate
+            return user
+    elif not config.REQUIRE_LOCAL_AUTH and not config.is_cloud_deployment():
+        return db.get_user_by_id(1)
+    return None
+
+
+def _resolve_signed_in_email(request: Request) -> Optional[str]:
+    user = _resolve_signed_in_user(request)
+    if user:
+        candidate = str(user.get("email") or user.get("username") or "").strip()
+        if "@" in candidate and "." in candidate.split("@", 1)[-1]:
+            return candidate
     return None
 
 
@@ -953,11 +1007,13 @@ def _build_paddle_runtime_payload(request: Request) -> Dict[str, Any]:
         paddle_cfg = config.get_paddle_client_config()
     except RuntimeError as exc:
         raise HTTPException(500, str(exc)) from exc
+    signed_user = _resolve_signed_in_user(request)
     return {
         "environment": paddle_cfg["environment"],
         "clientToken": paddle_cfg["clientToken"],
         "countryCode": billing.detect_country_from_headers(request.headers),
         "customerEmail": _resolve_signed_in_email(request),
+        "userId": int(signed_user["id"]) if signed_user and request.session.get("uid") else None,
         "serverMode": True,
     }
 
@@ -1019,6 +1075,116 @@ def welcome_page():
             .replace('href="../', 'href="/moebius/')
             .replace('src="../', 'src="/moebius/')
             .replace('src="./welcome.js"', 'src="/moebius/welcome/welcome.js"')
+        )
+    return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+
+# =====================================================================
+# Paddle Webhook Fulfillment & Authenticated Self-Service Customer Portal
+# =====================================================================
+
+@app.post("/api/webhooks/paddle")
+async def paddle_webhook(request: Request):
+    """Receive Paddle webhooks, verify `Paddle-Signature` against RAW bytes FIRST, and mirror state."""
+    raw_body = await request.body()
+    headers = dict(request.headers)
+
+    try:
+        envelope = paddle_fulfillment.verify_and_unmarshal_webhook(raw_body=raw_body, headers=headers)
+    except paddle_fulfillment.WebhookConfigError as exc:
+        log.error("Paddle webhook configuration error: %s", exc)
+        return JSONResponse({"error": str(exc)}, status_code=500)
+    except paddle_fulfillment.WebhookVerificationError as exc:
+        log.warning("Rejected invalid Paddle webhook signature: %s", exc)
+        return JSONResponse({"error": "Invalid webhook signature."}, status_code=400)
+
+    def _run_fulfillment() -> Dict[str, Any]:
+        with db.request_session():
+            return paddle_fulfillment.dispatch_verified_webhook(envelope)
+
+    result = await asyncio.to_thread(_run_fulfillment)
+    return JSONResponse(result, status_code=200)
+
+
+@app.get("/api/account/billing")
+def account_billing_status(
+    uid: int = Depends(require_authenticated_session),
+    _con=Depends(db_session),
+):
+    user = db.get_user_by_id(uid)
+    if not user:
+        raise HTTPException(401, "Account not found.")
+    cid = (user.get("paddle_customer_id") or "").strip()
+    if not cid and "@" in (user.get("username") or ""):
+        matched = db.get_customer_by_email(user["username"])
+        if matched:
+            cid = matched["customer_id"]
+            db.link_user_to_paddle_customer(cid, email=user["username"], user_id=uid)
+            db.reconcile_customer_access(cid, user_id=uid)
+
+    subs = []
+    if cid:
+        for sub in db.list_subscriptions_for_customer(cid):
+            subs.append(
+                {
+                    **sub,
+                    "grants_pro_access": billing.subscription_grants_pro_access(sub),
+                }
+            )
+
+    return {
+        "username": user["username"],
+        "tier": db.get_user_tier(uid),
+        "has_paddle_customer": bool(cid),
+        "subscriptions": subs,
+    }
+
+
+@app.post("/api/billing/portal")
+def create_customer_portal_session(
+    uid: int = Depends(require_authenticated_session),
+    _con=Depends(db_session),
+):
+    """Mint a single-use Paddle Customer Portal URL for the authenticated user (server-resolved ID only)."""
+    try:
+        portal = paddle_fulfillment.mint_customer_portal_session_for_user(uid)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(500, str(exc)) from exc
+    except Exception as exc:
+        log.error("Paddle Customer Portal session creation failed: %s", exc)
+        raise HTTPException(502, "Could not create Paddle Customer Portal session.") from exc
+    return {"url": portal["url"]}
+
+
+@app.get("/account/portal")
+def redirect_to_customer_portal(
+    uid: int = Depends(require_authenticated_session),
+    _con=Depends(db_session),
+):
+    """Authenticated server-side redirect directly to the Paddle-hosted Customer Portal."""
+    try:
+        portal = paddle_fulfillment.mint_customer_portal_session_for_user(uid)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(500, str(exc)) from exc
+    except Exception as exc:
+        log.error("Paddle Customer Portal redirect failed: %s", exc)
+        raise HTTPException(502, "Could not create Paddle Customer Portal session.") from exc
+    return RedirectResponse(portal["url"], status_code=303)
+
+
+@app.api_route("/account", methods=["GET", "HEAD"])
+@app.api_route("/account/", methods=["GET", "HEAD"])
+def account_page():
+    path = os.path.join(DOCS_MOEBIUS_DIR, "account", "index.html")
+    with open(path, "r", encoding="utf-8") as f:
+        html = (
+            f.read()
+            .replace('href="../', 'href="/moebius/')
+            .replace('src="./account.js"', 'src="/moebius/account/account.js"')
         )
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
