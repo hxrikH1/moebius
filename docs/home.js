@@ -68,4 +68,15 @@
   }
 
   applyLang(detectInitialLang());
+
+  // Proactively unregister any legacy root-scoped Service Worker (keeps /moebius/ untouched)
+  if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
+    navigator.serviceWorker.getRegistrations().then(function (regs) {
+      regs.forEach(function (reg) {
+        if (reg.scope && !/\/moebius\/?$/.test(reg.scope)) {
+          reg.unregister();
+        }
+      });
+    }).catch(function () {});
+  }
 })();

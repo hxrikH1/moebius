@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloud.umami.is https://api-gateway.umami.dev https://*.umami.is https://*.umami.dev; object-src 'none'; base-uri 'self'">
   <title>komplexität</title>
-  <link rel="icon" href="./moebius/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="./logo.svg">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <script defer src="https://cloud.umami.is/script.js" data-website-id="da000558-03a2-4d14-8da5-45f7fdf9e470" data-domains="komplexitaet.online,www.komplexitaet.online,mirkohu.github.io"></script>
   <script defer src="./home.js"></script>
   <style>
@@ -105,11 +106,25 @@
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     }
 
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 10px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      flex-shrink: 0;
+    }
+
     h1 {
       font-size: 34px;
       font-weight: 700;
       letter-spacing: -0.03em;
-      margin: 0 0 8px;
+      margin: 0;
+      line-height: 1.1;
     }
 
     .lead {
@@ -190,7 +205,24 @@
       </div>
     </div>
 
-    <h1>komplexität</h1>
+    <div class="brand-lockup">
+      <svg class="brand-logo" viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="k-rb-top" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#4c82ff"/>
+            <stop offset="100%" stop-color="#1d55e8"/>
+          </linearGradient>
+          <linearGradient id="k-rb-bot" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#18b882"/>
+            <stop offset="100%" stop-color="#1d55e8"/>
+          </linearGradient>
+        </defs>
+        <rect x="19" y="15" width="16" height="70" rx="8" fill="var(--ink)"/>
+        <path d="M35 47 L65 16 C67 14 70 15 73 15 H82 L50 50 H35 Z" fill="url(#k-rb-top)"/>
+        <path d="M35 50 L50 43 L83 85 H66 C63 85 61 84 59 81 L35 53 Z" fill="url(#k-rb-bot)"/>
+      </svg>
+      <h1>komplexität</h1>
+    </div>
     <p class="lead" id="home-lead">Projects &amp; local-first web applications.</p>
 
     <a class="card" href="./moebius/">

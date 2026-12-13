@@ -19,6 +19,8 @@ def test_github_pages_root_and_moebius_subpage_completeness():
     assert os.path.isfile(os.path.join(DOCS_DIR, ".nojekyll"))
     assert os.path.isfile(os.path.join(DOCS_DIR, "index.html"))
     assert os.path.isfile(os.path.join(DOCS_DIR, "home.js"))
+    assert os.path.isfile(os.path.join(DOCS_DIR, "logo.svg"))
+    assert os.path.isfile(os.path.join(DOCS_DIR, "apple-touch-icon.png"))
 
     with open(os.path.join(DOCS_DIR, "CNAME"), "r", encoding="utf-8") as f:
         assert f.read().strip() == "komplexitaet.online"
