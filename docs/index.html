@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://cloud.umami.is https://api-gateway.umami.dev https://*.umami.is https://*.umami.dev; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://cloud.umami.is https://api-gateway.umami.dev https://*.umami.is https://*.umami.dev; object-src 'none'; base-uri 'self'">
   <link rel="icon" type="image/svg+xml" href="./logo.svg">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <script defer src="https://cloud.umami.is/script.js" data-website-id="da000558-03a2-4d14-8da5-45f7fdf9e470" data-domains="komplexitaet.online,www.komplexitaet.online,mirkohu.github.io"></script>
-  <script defer src="./home.js?v=20261214c"></script>
+  <script defer src="./home.js?v=20261214e"></script>
 <title>möbius – Alltag und Training in einem Kalender. Jetzt auf die Warteliste.</title>
 <meta name="description" content="möbius koordiniert Alltag und Training in einem Kalender: Pläne einlesen, KI-Chat, Live-Erinnerungen. Jetzt auf die Warteliste, Pro für immer kostenlos. Launch Ende Dezember 2026.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -67,8 +67,8 @@ section{padding:96px 0}
 .nav-links a:hover{color:#fff}
 .nav-links a.active{color:#fff;background:rgba(255,255,255,.1)}
 .progress{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--green);pointer-events:none}
-.sticky-cta{position:fixed;left:14px;right:14px;bottom:14px;z-index:40;display:none;transform:translateY(130%);transition:transform .35s cubic-bezier(.2,.7,.2,1);box-shadow:0 12px 32px rgba(11,20,48,.35)}
-.sticky-cta.show{transform:none}
+.sticky-cta{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));z-index:40;display:none;padding:13px 24px;font-size:.95rem;transform:translate(-50%,140%);transition:transform .35s cubic-bezier(.2,.7,.2,1);box-shadow:0 12px 32px rgba(11,20,48,.35);white-space:nowrap}
+.sticky-cta.show{transform:translate(-50%,0)}
 @media (max-width:900px){.sticky-cta{display:inline-flex}}
 .lang{display:inline-flex;background:rgba(255,255,255,.08);border-radius:999px;padding:3px}
 .lang button{padding:5px 11px;border-radius:999px;font-size:.78rem;font-weight:700;color:var(--navy-mute);letter-spacing:.04em}
@@ -94,7 +94,8 @@ section{padding:96px 0}
 /* hero */
 .hero{background:radial-gradient(1000px 600px at 15% 0%,var(--navy-2) 0%,var(--navy) 60%);color:var(--navy-ink);padding:80px 0 72px;overflow:hidden}
 .hero .wrap{display:grid;grid-template-columns:1fr auto;gap:56px;align-items:center}
-.hero-copy,.demo{will-change:transform}
+.hero-copy,.demo{will-change:auto}
+@media (min-width:901px) and (hover:hover){.hero-copy,.demo{will-change:transform}}
 .hero h1 span{color:var(--green)}
 .hero .lead{color:var(--navy-mute);margin-top:22px;font-size:1.2rem;max-width:44ch}
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
@@ -105,12 +106,13 @@ section{padding:96px 0}
 .demo-ctl{display:flex;gap:8px;font-size:.82rem;color:var(--navy-mute)}
 .demo-ctl button{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14)}
 .demo-ctl button:hover{background:rgba(255,255,255,.08)}
-@media (max-width:900px){.hero .wrap{grid-template-columns:1fr}.hero{padding:56px 0 56px}}
+@media (max-width:900px){.hero .wrap{grid-template-columns:1fr;gap:40px}.hero{padding:48px 0 48px}.hero .phone{--w:240px}.hero .lead{font-size:1.05rem}}
 
 /* phone frame */
 .phone{--w:300px;width:min(var(--w),80vw);aspect-ratio:720/1560;border-radius:15.5%/7.15%;background:linear-gradient(160deg,#3a4152,#1b1f2a 40%,#2b3140);padding:3.4%;position:relative;box-shadow:0 40px 100px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.12)}
 .phone .inner{position:absolute;inset:1.6%;border-radius:14.2%/6.55%;background:#000}
-.phone .scr{position:absolute;inset:3.4%;border-radius:12.6%/5.8%;overflow:hidden;background:#f5f6f9}
+.phone .scr{position:absolute;inset:3.4%;border-radius:12.6%/5.8%;overflow:hidden;background:#f5f6f9;-webkit-mask-image:-webkit-radial-gradient(white,black);transform:translateZ(0)}
+@supports not (aspect-ratio:1){.phone{height:calc(min(var(--w),80vw)*2.1667)}}
 .phone .scr>*{width:100%;height:100%;object-fit:cover;display:block}
 .phone .glass{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.1) 0%,rgba(255,255,255,0) 40%);pointer-events:none}
 .phone .isl{position:absolute;left:50%;top:5.2%;width:30%;height:4.1%;margin-left:-15%;border-radius:999px;background:#000;z-index:3}
@@ -217,20 +219,29 @@ section{padding:96px 0}
 .story-step li{display:inline-flex;gap:8px;align-items:center;font-size:.88rem;font-weight:600;color:var(--ink);background:var(--bg-2);border-radius:999px;padding:6px 12px 6px 8px}
 .story-step li::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;background:var(--green-soft) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b7a52' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4L19 7'/></svg>") center/11px no-repeat}
 .story-step.on li{background:var(--green-soft)}
+.step-shot{display:none}
 @media (max-width:860px){
-  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;position:sticky;top:64px;z-index:6;background:#fff;padding:10px 0;margin:0 -16px 10px;padding-inline:16px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 18px;padding:2px 16px;-webkit-overflow-scrolling:touch}
   .tabs::-webkit-scrollbar{display:none}
   .story{display:block}
-  .story-stick{top:calc(64px + var(--tabs-h,66px));z-index:5;background:#fff;margin:0 -16px 12px;padding:4px 16px 10px;box-shadow:0 14px 14px -14px rgba(15,20,32,.12)}
-  .story-stage{padding:0}
-  .story-stage .phone.sm{--w:110px;box-shadow:0 14px 34px rgba(15,20,32,.25),inset 0 0 0 1px rgba(255,255,255,.12)}
-  .story-dots{margin-top:10px}
-  .story-step{padding:18px;min-height:0;grid-template-columns:34px 1fr;gap:12px;display:grid;align-content:start}
-  .story-step .num{width:34px;height:34px;border-radius:10px;font-size:.8rem}
-  .story-step h3{font-size:1.1rem}
+  .story-stick{display:none}
+  .story-steps{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .story-steps::-webkit-scrollbar{display:none}
+  .story-step{flex:0 0 min(86%,340px);scroll-snap-align:center;scroll-snap-stop:always;opacity:1;grid-template-columns:1fr;gap:0;padding:0 0 18px;overflow:hidden;cursor:default}
+  .story-step::before{display:none}
+  .story-step.on{box-shadow:var(--shadow);border-color:#c9d1dd}
+  .step-shot{display:grid;justify-items:center;align-items:end;height:240px;background:var(--bg-2);margin-bottom:16px;overflow:hidden;position:relative;border-bottom:1px solid var(--line)}
+  .step-shot .phone.sm{--w:150px;margin-bottom:-70px;box-shadow:0 14px 34px rgba(15,20,32,.28),inset 0 0 0 1px rgba(255,255,255,.12)}
+  .step-shot .phone .scr img{width:100%;height:100%;object-fit:cover;display:block}
+  .story-step .num{position:absolute;left:14px;top:14px;z-index:2;width:34px;height:34px;border-radius:10px;font-size:.8rem;background:#fff;color:var(--ink-2);box-shadow:var(--shadow)}
+  .story-step.on .num{background:var(--green);color:var(--navy)}
+  .story-step>div{padding:0 18px}
+  .story-step h3{font-size:1.15rem}
   .story-step p{font-size:.93rem}
-  .story-steps{gap:10px}
+  .story-step li{font-size:.84rem}
+  .story-dots.m{display:flex;justify-content:center;margin-top:14px}
 }
+.story-dots.m{display:none}
 
 /* benefits */
 .benefits{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
@@ -355,7 +366,7 @@ footer a:hover{color:var(--ink)}
         <div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div>
         <div class="inner"></div>
         <div class="scr">
-          <video id="demo" muted playsinline loop preload="metadata" poster="./video/poster_de.jpg" aria-label="Demo der App möbius">
+          <video id="demo" autoplay muted playsinline loop preload="metadata" poster="./video/poster_de.jpg" aria-label="Demo der App möbius">
             <source id="demoSrc" src="./video/demo_de.mp4" type="video/mp4">
           </video>
         </div>
@@ -383,7 +394,7 @@ footer a:hover{color:var(--ink)}
       <h2 data-i18n="feat.h2">Was dein Kalender nicht kann.</h2>
     </div>
     <div class="tabs" id="featTabs"><button type="button" class="tab" id="ft0" aria-selected="true" aria-controls="fs0">Eine Zeitleiste</button><button type="button" class="tab" id="ft1" aria-selected="false" aria-controls="fs1">Pläne &amp; Schnittstellen</button><button type="button" class="tab" id="ft2" aria-selected="false" aria-controls="fs2">KI-Chat</button><button type="button" class="tab" id="ft3" aria-selected="false" aria-controls="fs3">Live-Erinnerungen</button><button type="button" class="tab" id="ft4" aria-selected="false" aria-controls="fs4">Anpassung</button><button type="button" class="tab" id="ft5" aria-selected="false" aria-controls="fs5">Gemeinsam</button></div>
-    <div class="story" id="featStory"><div class="story-stick"><div class="story-stage"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="./video/shot_timeline_de.jpg" alt="" class="on" loading="eager"><img src="./video/shot_plans_de.jpg" alt="" loading="eager"><img src="./video/shot_chat_de.jpg" alt="" loading="lazy"><img src="./video/shot_alert_de.jpg" alt="" loading="lazy"><img src="./video/shot_week_de.jpg" alt="" loading="lazy"><img src="./video/shot_together_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div class="story-dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="story-steps"><article class="story-step on" id="fs0" data-i="0"><span class="num">01</span><div><h3>Pflicht und Training zusammen</h3><p>Feste Termine blau, Training grün, freie Fenster sichtbar.</p><ul><li>Uni, Schule, Schicht und Verein in einer Ansicht</li><li>Fahrtzeit und Pausen eingerechnet</li><li>Tag, Woche, Monat</li></ul></div></article><article class="story-step" id="fs1" data-i="1"><span class="num">02</span><div><h3>Jeden Plan einlesen oder verbinden</h3><p>PDF, Foto, Screenshot oder direkt aus WebUntis und anderen Schul- und Vereinssystemen.</p><ul><li>Vertretungs- und Stundenpläne aktualisieren sich von selbst</li><li>Vorschau: neu, verschoben, entfällt, Konflikt</li><li>Nichts wird ohne dein Okay übernommen</li></ul></div></article><article class="story-step" id="fs2" data-i="2"><span class="num">03</span><div><h3>Sag es, möbius trägt es ein</h3><p>„Zahnarzt Mittwoch 15 Uhr.“ Der Termin steht, das Training rückt, du siehst die Änderung.</p><ul><li>Tippen oder sprechen</li><li>Fragen: „Wann habe ich diese Woche frei?“</li><li>Jede Änderung mit einem Tipp rückgängig</li></ul></div></article><article class="story-step" id="fs3" data-i="3"><span class="num">04</span><div><h3>möbius meldet sich, bevor du es merkst</h3><p>Vorlesung fällt aus, Schicht dreht sich: Du bekommst den Vorschlag als Push.</p><ul><li>Hinweis mit Konsequenz und Lösung</li><li>Erinnerung vor jeder Einheit, auch offline</li><li>Konflikte, bevor sie passieren</li></ul></div></article><article class="story-step" id="fs4" data-i="4"><span class="num">05</span><div><h3>Training mit Verstand</h3><p>Kein harter Tag nach hart, der lange Lauf dort, wo Zeit ist, Ruhe nach Klausur oder Wettkampf.</p><ul><li>Regeln aus deinem Trainingsplan</li><li>Verschiebungen bleiben nachvollziehbar</li><li>Wochenziel im Blick</li></ul></div></article><article class="story-step" id="fs5" data-i="5"><span class="num">06</span><div><h3>Gemeinsam trainieren, ohne Account-Zwang</h3><p>Link schicken. Die andere Person sieht nur freie Zeiten und ihr findet sofort den gemeinsamen Slot.</p><ul><li>Kein Account für die andere Person</li><li>Nur freie Zeiten, nie Inhalte</li><li>Ein Tipp, in beiden Kalendern</li></ul></div></article></div></div>
+    <div class="story" id="featStory"><div class="story-stick"><div class="story-stage"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="./video/shot_timeline_de.jpg" alt="" class="on" loading="eager"><img src="./video/shot_plans_de.jpg" alt="" loading="eager"><img src="./video/shot_chat_de.jpg" alt="" loading="lazy"><img src="./video/shot_alert_de.jpg" alt="" loading="lazy"><img src="./video/shot_week_de.jpg" alt="" loading="lazy"><img src="./video/shot_together_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div class="story-dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="story-steps"><article class="story-step on" id="fs0" data-i="0"><span class="num">01</span><div class="step-shot"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="./video/shot_timeline_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div></div><div><h3>Pflicht und Training zusammen</h3><p>Feste Termine blau, Training grün, freie Fenster sichtbar.</p><ul><li>Uni, Schule, Schicht und Verein in einer Ansicht</li><li>Fahrtzeit und Pausen eingerechnet</li><li>Tag, Woche, Monat</li></ul></div></article><article class="story-step" id="fs1" data-i="1"><span class="num">02</span><div class="step-shot"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="./video/shot_plans_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div></div><div><h3>Jeden Plan einlesen oder verbinden</h3><p>PDF, Foto, Screenshot oder direkt aus WebUntis und anderen Schul- und Vereinssystemen.</p><ul><li>Vertretungs- und Stundenpläne aktualisieren sich von selbst</li><li>Vorschau: neu, verschoben, entfällt, Konflikt</li><li>Nichts wird ohne dein Okay übernommen</li></ul></div></article><article class="story-step" id="fs2" data-i="2"><span class="num">03</span><div class="step-shot"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="./video/shot_chat_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div></div><div><h3>Sag es, möbius trägt es ein</h3><p>„Zahnarzt Mittwoch 15 Uhr.“ Der Termin steht, das Training rückt, du siehst die Änderung.</p><ul><li>Tippen oder sprechen</li><li>Fragen: „Wann habe ich diese Woche frei?“</li><li>Jede Änderung mit einem Tipp rückgängig</li></ul></div></article><article class="story-step" id="fs3" data-i="3"><span class="num">04</span><div class="step-shot"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="./video/shot_alert_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div></div><div><h3>möbius meldet sich, bevor du es merkst</h3><p>Vorlesung fällt aus, Schicht dreht sich: Du bekommst den Vorschlag als Push.</p><ul><li>Hinweis mit Konsequenz und Lösung</li><li>Erinnerung vor jeder Einheit, auch offline</li><li>Konflikte, bevor sie passieren</li></ul></div></article><article class="story-step" id="fs4" data-i="4"><span class="num">05</span><div class="step-shot"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="./video/shot_week_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div></div><div><h3>Training mit Verstand</h3><p>Kein harter Tag nach hart, der lange Lauf dort, wo Zeit ist, Ruhe nach Klausur oder Wettkampf.</p><ul><li>Regeln aus deinem Trainingsplan</li><li>Verschiebungen bleiben nachvollziehbar</li><li>Wochenziel im Blick</li></ul></div></article><article class="story-step" id="fs5" data-i="5"><span class="num">06</span><div class="step-shot"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="./video/shot_together_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div></div><div><h3>Gemeinsam trainieren, ohne Account-Zwang</h3><p>Link schicken. Die andere Person sieht nur freie Zeiten und ihr findet sofort den gemeinsamen Slot.</p><ul><li>Kein Account für die andere Person</li><li>Nur freie Zeiten, nie Inhalte</li><li>Ein Tipp, in beiden Kalendern</li></ul></div></article></div><div class="story-dots m"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></div>
   </div>
 </section>
 
