@@ -121,7 +121,8 @@ it: {
 
 /* Warteliste: Ziel für die Anmeldungen. Leer = Anmeldung geht als E-Mail an contact@rehform.pro.
    Später hier die Adresse eines Formular-Dienstes oder eigenen Endpunkts eintragen (POST, JSON). */
-const WAITLIST_ENDPOINT = "";
+/* Google-Apps-Script-Web-App (Tabelle „möbius Kennzahlen“). Leer = mailto-Fallback, keine Besuchszählung. */
+const WAITLIST_ENDPOINT = "https://script.google.com/macros/s/AKfycbxS9irTr4C8tS73CnDguFhnmcJtSAenC3We5UMdVuQgD1YZWYaJU23PPDV6U5Sy4lcJ/exec";
 const WAITLIST_MAIL = "contact@rehform.pro";
 
 const $ = s => document.querySelector(s);
@@ -151,9 +152,11 @@ function render(){
 
   const F = t("features");
   $("#featTabs").innerHTML = F.map((f,i)=>`<button type="button" class="tab" id="ft${i}" aria-selected="${i===featIdx}" aria-controls="fs${i}">${esc(f.tab)}</button>`).join("");
-  $("#featStory").innerHTML = `<div class="story-stick"><div class="story-stage">${phoneHTML(F.map((f,i)=>`<img src="./video/shot_${SHOTS[i]}_${lang}.jpg" alt="" class="${i===featIdx?"on":""}" loading="${i<2?"eager":"lazy"}">`).join(""),"sm")}<div class="story-dots">${F.map((f,i)=>`<i class="${i===featIdx?"on":""}"></i>`).join("")}</div></div></div><div class="story-steps">${F.map((f,i)=>`<article class="story-step${i===featIdx?" on":""}" id="fs${i}" data-i="${i}"><span class="num">0${i+1}</span><div><h3>${esc(f.h)}</h3><p>${esc(f.p)}</p><ul>${f.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></article>`).join("")}</div>`;
+  $("#featStory").innerHTML = `<div class="story-stick"><div class="story-stage">${phoneHTML(F.map((f,i)=>`<img src="./video/shot_${SHOTS[i]}_${lang}.jpg" alt="" class="${i===featIdx?"on":""}" loading="${i<2?"eager":"lazy"}">`).join(""),"sm")}<div class="story-dots">${F.map((f,i)=>`<i class="${i===featIdx?"on":""}"></i>`).join("")}</div></div></div><div class="story-steps">${F.map((f,i)=>`<article class="story-step${i===featIdx?" on":""}" id="fs${i}" data-i="${i}"><span class="num">0${i+1}</span><div class="step-shot">${phoneHTML(`<img src="./video/shot_${SHOTS[i]}_${lang}.jpg" alt="" loading="lazy">`,"sm")}</div><div><h3>${esc(f.h)}</h3><p>${esc(f.p)}</p><ul>${f.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></article>`).join("")}</div><div class="story-dots m">${F.map((f,i)=>`<i class="${i===featIdx?"on":""}"></i>`).join("")}</div>`;
+  const track=$("#featStory .story-steps"); let trackTick=false;
+  track.addEventListener("scroll", ()=>{ if (trackTick || !NARROW()) return; trackTick=true; requestAnimationFrame(()=>{ trackTick=false; const mid=track.scrollLeft+track.clientWidth/2; let best=0,bd=Infinity; [...track.children].forEach((el,i)=>{ const d=Math.abs(el.offsetLeft+el.offsetWidth/2-mid); if(d<bd){bd=d;best=i;} }); if (best!==featIdx) setFeat(best,false); }); }, { passive:true });
   $("#featTabs").querySelectorAll(".tab").forEach((b,i)=> b.addEventListener("click", ()=> setFeat(i,true)));
-  $("#featStory").querySelectorAll(".story-step").forEach((el,i)=> el.addEventListener("click", ()=>{ if (i!==featIdx) setFeat(i,true); }));
+  $("#featStory").querySelectorAll(".story-step").forEach((el,i)=> el.addEventListener("click", ()=>{ if (i!==featIdx && !NARROW()) setFeat(i,true); }));
 
   $("#benefits").innerHTML = t("benefits").map(b=>`<article class="benefit"><h3>${esc(b[0])}</h3><p>${esc(b[1])}</p></article>`).join("");
   $("#audience").innerHTML = t("audience").map(a=>`<span>${esc(a)}</span>`).join("");
@@ -164,35 +167,35 @@ function render(){
 
   const v=$("#demo"), src=$("#demoSrc"); const want=`./video/demo_${lang}.mp4`;
   if (!src.getAttribute("src").endsWith(want)) { const playing=!v.paused; src.setAttribute("src",want); v.poster=`./video/poster_${lang}.jpg`; v.load(); if (playing) v.play().catch(()=>{}); }
-  setupReveal(); if (typeof onScroll==="function") { setTabsH(); onScroll(); }
+  setupReveal(); if (typeof onScroll==="function") onScroll();
 }
 document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang=b.dataset.lang; try{localStorage.setItem("moebius-lang",lang);}catch(e){} render(); }));
 
 /* Funktionen: aktiver Block folgt dem Scrollen */
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NARROW = () => matchMedia("(max-width:860px)").matches;
+const PARALLAX = matchMedia("(min-width:901px) and (hover:hover)").matches && !REDUCED;
 let featLock = 0;
 function setFeat(i, scroll){
   featIdx = i;
   $("#featTabs").querySelectorAll(".tab").forEach((b,k)=> b.setAttribute("aria-selected", String(k===i)));
   $("#featStory").querySelectorAll(".story-stage img").forEach((im,k)=> im.classList.toggle("on", k===i));
-  $("#featStory").querySelectorAll(".story-dots i").forEach((d,k)=> d.classList.toggle("on", k===i));
+  document.querySelectorAll(".story-dots i").forEach((d,k)=> d.classList.toggle("on", k % F_LEN===i));
   $("#featStory").querySelectorAll(".story-step").forEach((el,k)=> el.classList.toggle("on", k===i));
   const tabs=$("#featTabs"), tb=tabs.children[i];
   if (tb && tabs.scrollWidth>tabs.clientWidth) tabs.scrollTo({left: tb.offsetLeft - tabs.clientWidth/2 + tb.offsetWidth/2, behavior: REDUCED?"auto":"smooth"});
   if (scroll) {
     featLock = Date.now()+900;
     const el=$("#fs"+i); if (!el) return;
-    const stage=$(".story-stage"); const sticky = getComputedStyle(stage).position==="sticky";
-    const narrow = matchMedia("(max-width:860px)").matches;
-    const offset = narrow ? 64 + $("#featTabs").offsetHeight + stage.offsetHeight + 24 : window.innerHeight*0.32;
-    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: REDUCED?"auto":"smooth" });
+    if (NARROW()) { const tr=el.parentElement; tr.scrollTo({ left: el.offsetLeft - (tr.clientWidth - el.offsetWidth)/2, behavior: REDUCED?"auto":"smooth" }); return; }
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight*0.32, behavior: REDUCED?"auto":"smooth" });
   }
 }
+const F_LEN = 6;
 function featOnScroll(){
-  if (Date.now() < featLock) return;
+  if (NARROW() || Date.now() < featLock) return;
   const steps=[...$("#featStory").querySelectorAll(".story-step")]; if (!steps.length) return;
-  const narrow = matchMedia("(max-width:860px)").matches;
-  const line = narrow ? 64 + $("#featTabs").offsetHeight + $(".story-stage").offsetHeight + (window.innerHeight - 64 - $("#featTabs").offsetHeight - $(".story-stage").offsetHeight)*0.45 : window.innerHeight*0.45;
+  const line = window.innerHeight*0.45;
   let best=0, bd=Infinity;
   steps.forEach((el,i)=>{ const r=el.getBoundingClientRect(); const d = r.top<=line && r.bottom>=line ? 0 : Math.min(Math.abs(r.top-line),Math.abs(r.bottom-line)); if (d<bd){bd=d;best=i;} });
   if (best!==featIdx) setFeat(best,false);
@@ -222,25 +225,43 @@ function onScroll(){
     ticking=false;
     const y=window.scrollY, max=document.documentElement.scrollHeight-window.innerHeight;
     $("#progress").style.width = (max>0 ? Math.min(100, y/max*100) : 0) + "%";
-    if (!REDUCED) {
+    if (PARALLAX) {
       const h=heroEl.offsetHeight;
       if (y < h) { const k=y/h; demoEl.style.transform=`translateY(${y*0.14}px)`; heroCopy.style.transform=`translateY(${y*0.06}px)`; heroCopy.style.opacity=String(Math.max(0, 1-k*1.1)); }
     }
     if (stickyCta) { const past = y > heroEl.offsetHeight - 120; const r=wlSec.getBoundingClientRect(); const inWl = r.top < window.innerHeight*0.8 && r.bottom > 0; stickyCta.classList.toggle("show", past && !inWl); }
     featOnScroll();
+    document.querySelectorAll(".rv:not(.in)").forEach(el => { const r=el.getBoundingClientRect(); if (r.top < window.innerHeight*0.95 && r.bottom > 0) el.classList.add("in"); });
   });
 }
 addEventListener("scroll", onScroll, { passive:true });
-function setTabsH(){ document.documentElement.style.setProperty("--tabs-h", $("#featTabs").offsetHeight+"px"); }
-addEventListener("resize", ()=>{ setTabsH(); onScroll(); });
+addEventListener("resize", onScroll);
+
+/* Herkunft eines Besuchs: ?ref= / ?utm_source= oder die verweisende Seite. Ohne Cookies, ohne IP, ohne Speicherung im Browser. */
+const VISIT_SOURCE = (() => {
+  const q = new URLSearchParams(location.search);
+  const tag = (q.get("ref") || q.get("utm_source") || q.get("src") || "").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,30);
+  if (tag) return tag;
+  let h = ""; try { h = document.referrer ? new URL(document.referrer).hostname : ""; } catch(e) {}
+  if (!h || h === location.hostname) return "direkt";
+  for (const [k,v] of [["tiktok","tiktok"],["instagram","instagram"],["facebook","facebook"],["google","google"],["bing","bing"],["duckduckgo","duckduckgo"],["youtube","youtube"],["linkedin","linkedin"],["whatsapp","whatsapp"],["t.co","x"],["twitter","x"]]) if (h.includes(k)) return v;
+  return h.replace(/^www\./,"").slice(0,40);
+})();
+function countVisit(){
+  if (!WAITLIST_ENDPOINT || navigator.webdriver || !/komplexitaet\.online$|github\.io$/.test(location.hostname)) return;
+  const body = JSON.stringify({ type:"visit", src: VISIT_SOURCE, lang });
+  try { if (navigator.sendBeacon && navigator.sendBeacon(WAITLIST_ENDPOINT, new Blob([body], { type:"text/plain;charset=utf-8" }))) return; } catch(e) {}
+  fetch(WAITLIST_ENDPOINT, { method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body, keepalive:true }).catch(()=>{});
+}
 
 /* Warteliste */
 function showStatus(msg, err){ const s=$("#wlStatus"); s.textContent=msg; s.className="status on"+(err?" err":""); s.scrollIntoView({block:"nearest",behavior:"smooth"}); }
-async function submitWaitlist(data){
-  const payload = Object.assign({ lang, source: location.hostname || "local", at: new Date().toISOString() }, data);
-  if (WAITLIST_ENDPOINT) {
-    const r = await fetch(WAITLIST_ENDPOINT, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload) });
-    if (!r.ok) throw new Error("HTTP "+r.status);
+async function submitWaitlist(data, forceMail){
+  const payload = Object.assign({ type:"signup", lang, src: VISIT_SOURCE, host: location.hostname || "local", at: new Date().toISOString() }, data);
+  if (WAITLIST_ENDPOINT && !forceMail) {
+    /* text/plain hält die Anfrage „einfach“ (kein CORS-Preflight, den Apps Script nicht beantwortet). */
+    const r = await fetch(WAITLIST_ENDPOINT, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(payload) });
+    if (r.type !== "opaque" && !r.ok) throw new Error("HTTP "+r.status);
     return "ok";
   }
   const lines = [t("mail.body")];
@@ -256,7 +277,7 @@ $("#wlForm").addEventListener("submit", async e => {
   if (!emailOk(data.email) || !f.consent.checked) { showStatus(t("form.err"), true); return; }
   const btn=f.querySelector("button[type=submit]"); btn.disabled=true;
   try { const how = await submitWaitlist(data); showStatus(how==="ok" ? t("form.ok") : t("form.mail"), false); if (how==="ok") f.reset(); }
-  catch(err){ showStatus(t("form.mail"), false); try { await submitWaitlist(Object.assign({}, data)); } catch(e2){} }
+  catch(err){ /* Endpunkt nicht erreichbar: Anmeldung per Mail */ showStatus(t("form.mail"), false); try { await submitWaitlist(data, true); } catch(e2){} }
   finally { btn.disabled=false; }
 });
 
@@ -270,3 +291,4 @@ $("#menuBtn").addEventListener("click", () => { const n=$("#navLinks"); const op
 $("#navLinks").querySelectorAll("a").forEach(a => a.addEventListener("click", () => { $("#navLinks").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded","false"); }));
 
 render();
+countVisit();
