@@ -1,273 +1,384 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloud.umami.is https://api-gateway.umami.dev https://*.umami.is https://*.umami.dev; object-src 'none'; base-uri 'self'">
-  <title>komplexität</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://cloud.umami.is https://api-gateway.umami.dev https://*.umami.is https://*.umami.dev; object-src 'none'; base-uri 'self'">
   <link rel="icon" type="image/svg+xml" href="./logo.svg">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <script defer src="https://cloud.umami.is/script.js" data-website-id="da000558-03a2-4d14-8da5-45f7fdf9e470" data-domains="komplexitaet.online,www.komplexitaet.online,mirkohu.github.io"></script>
   <script defer src="./home.js"></script>
-  <style>
-    :root {
-      --bg: #f3f5f8;
-      --surface: #ffffff;
-      --surface-subtle: #eaeef4;
-      --border: #dde2ec;
-      --ink: #10141d;
-      --muted: #4f5869;
-      --subtle: #6b7485;
-      --blue: #1d55e8;
-      --blue-soft: #e8effd;
-    }
+<title>möbius – Pflicht und Training. Ein Kalender.</title>
+<meta name="description" content="möbius: Pflicht und Training in einem Kalender. Pläne einlesen, KI-Chat, Live-Erinnerungen, Training, das sich anpasst.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Palette: Nachtblau aus dem Produktvideo, Möbius-Grün als einziger Akzent, viel Weiß */
+  --bg:#ffffff; --bg-2:#f5f6f9; --line:#e6e9ef;
+  --ink:#0f1420; --ink-2:#4b5466; --ink-3:#8a93a6;
+  --navy:#0b1430; --navy-2:#13224a; --navy-ink:#eef2ff; --navy-mute:#a9b6d6;
+  --blue:#1d55e8; --blue-soft:#e9effd; --green:#4fe3a3; --green-deep:#0fa66f; --green-soft:#e2f7ec; --red:#d42638;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:20px; --r-lg:28px; --max:1080px;
+  /* Layout: dunkler Hero mit Handy, danach weiße Abschnitte mit einer Idee pro Abschnitt */
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;font-optical-sizing:auto}
+img,video,svg{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+h1,h2,h3{text-wrap:balance;letter-spacing:-0.03em;line-height:1.05}
+h1{font-size:clamp(2.6rem,6vw,4.6rem);font-weight:800}
+h2{font-size:clamp(1.8rem,3.6vw,2.6rem);font-weight:800}
+h3{font-size:1.15rem;font-weight:700;letter-spacing:-0.015em}
+p{max-width:58ch}
+.wrap{width:min(100% - 32px,var(--max));margin-inline:auto}
+.eyebrow{display:block;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--green-deep);margin-bottom:14px}
+.lead{font-size:1.15rem;color:var(--ink-2)}
+section{padding:96px 0}
+.alt{background:var(--bg-2)}
+@media (max-width:720px){section{padding:64px 0}}
+.sec-head{display:grid;gap:12px;margin-bottom:40px;max-width:640px}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
 
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0e121a;
-        --surface: #171d29;
-        --surface-subtle: #202838;
-        --border: #2a3448;
-        --ink: #f1f4f9;
-        --muted: #a1acc0;
-        --subtle: #7a869e;
-        --blue: #4c82ff;
-        --blue-soft: rgba(76, 130, 255, 0.16);
-      }
-    }
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:15px 24px;border-radius:999px;font-weight:700;font-size:1rem;transition:transform .15s,background .15s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:var(--green);color:var(--navy)}
+.btn-primary:hover{background:#6ff0b6}
+.btn-dark{background:var(--ink);color:#fff}
+.btn-ghost{background:rgba(255,255,255,.08);color:var(--navy-ink);border:1px solid rgba(255,255,255,.16)}
+.btn-ghost:hover{background:rgba(255,255,255,.14)}
+.btn-light{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn-light:hover{border-color:var(--ink-3)}
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
+/* nav */
+.nav{position:sticky;top:0;z-index:50;background:rgba(11,20,48,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--navy-ink)}
+.nav .wrap{display:flex;align-items:center;gap:20px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.25rem;letter-spacing:-0.03em}
+.logo svg{width:40px;height:22px;overflow:visible}
+.nav-links{display:flex;gap:2px;margin-left:auto}
+.nav-links a{padding:8px 12px;border-radius:999px;font-size:.95rem;font-weight:600;color:var(--navy-mute)}
+.nav-links a:hover{color:#fff}
+.lang{display:inline-flex;background:rgba(255,255,255,.08);border-radius:999px;padding:3px}
+.lang button{padding:5px 11px;border-radius:999px;font-size:.78rem;font-weight:700;color:var(--navy-mute);letter-spacing:.04em}
+.lang button[aria-pressed="true"]{background:var(--green);color:var(--navy)}
+.nav .btn{padding:9px 16px;font-size:.9rem}
+.menu-btn{display:none;margin-left:auto;width:42px;height:42px;border-radius:12px;align-items:center;justify-content:center}
+.menu-btn svg{width:24px;height:24px}
+@media (max-width:900px){
+  .nav-links{display:none;position:absolute;left:0;right:0;top:64px;flex-direction:column;background:var(--navy);padding:12px 16px 18px}
+  .nav-links.open{display:flex}
+  .nav-links a{padding:12px 14px;font-size:1.05rem}
+  .menu-btn{display:inline-flex}
+  .nav .btn-primary{display:none}
+}
 
-    body {
-      margin: 0;
-      min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
+/* hero */
+.hero{background:radial-gradient(1000px 600px at 15% 0%,var(--navy-2) 0%,var(--navy) 60%);color:var(--navy-ink);padding:80px 0 72px;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:1fr auto;gap:56px;align-items:center}
+.hero h1 span{color:var(--green)}
+.hero .lead{color:var(--navy-mute);margin-top:22px;font-size:1.2rem;max-width:44ch}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:30px;font-size:.9rem;color:var(--navy-mute)}
+.hero-meta span{display:inline-flex;align-items:center;gap:8px}
+.hero-meta i{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+.demo{display:grid;gap:16px;justify-items:center}
+.demo-ctl{display:flex;gap:8px;font-size:.82rem;color:var(--navy-mute)}
+.demo-ctl button{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14)}
+.demo-ctl button:hover{background:rgba(255,255,255,.08)}
+@media (max-width:900px){.hero .wrap{grid-template-columns:1fr}.hero{padding:56px 0 56px}}
 
-    main {
-      width: 100%;
-      max-width: 520px;
-    }
+/* phone frame */
+.phone{--w:300px;width:min(var(--w),80vw);aspect-ratio:720/1560;border-radius:15.5%/7.15%;background:linear-gradient(160deg,#3a4152,#1b1f2a 40%,#2b3140);padding:3.4%;position:relative;box-shadow:0 40px 100px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.12)}
+.phone .inner{position:absolute;inset:1.6%;border-radius:14.2%/6.55%;background:#000}
+.phone .scr{position:absolute;inset:3.4%;border-radius:12.6%/5.8%;overflow:hidden;background:#f5f6f9}
+.phone .scr>*{width:100%;height:100%;object-fit:cover;display:block}
+.phone .glass{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.1) 0%,rgba(255,255,255,0) 40%);pointer-events:none}
+.phone .isl{position:absolute;left:50%;top:5.2%;width:30%;height:4.1%;margin-left:-15%;border-radius:999px;background:#000;z-index:3}
+.phone .k{position:absolute;width:1%;background:#2a3040;border-radius:2px}
+.phone .k1{left:-1%;top:19%;height:4%}.phone .k2{left:-1%;top:26%;height:7%}.phone .k3{left:-1%;top:35%;height:7%}.phone .k4{right:-1%;top:29%;height:11%}
+.phone.sm{--w:230px;box-shadow:0 24px 60px rgba(15,20,32,.22),inset 0 0 0 1px rgba(255,255,255,.12)}
 
-    .top-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
+/* trio */
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.trio div{display:flex;gap:14px;align-items:center;padding:18px 20px;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.trio b{display:block;font-size:1rem;letter-spacing:-0.01em}
+.trio small{color:var(--ink-2);font-size:.9rem}
+.ico{width:44px;height:44px;border-radius:14px;background:var(--green-soft);color:var(--green-deep);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ico svg{width:22px;height:22px}
+@media (max-width:760px){.trio{grid-template-columns:1fr}}
 
-    .domain-tag {
-      font-size: 13px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--subtle);
-    }
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;counter-reset:s}
+.step{display:grid;gap:10px;align-content:start;padding:28px;border-radius:var(--r-lg);background:#fff;border:1px solid var(--line)}
+.step::before{counter-increment:s;content:"0" counter(s);font-weight:800;color:var(--green-deep);font-size:.9rem;letter-spacing:.08em}
+.step p{color:var(--ink-2)}
+@media (max-width:760px){.steps{grid-template-columns:1fr}}
 
-    .lang-switch {
-      display: inline-flex;
-      background: var(--surface-subtle);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 2px;
-      gap: 2px;
-    }
+/* features */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.tab{padding:11px 18px;border-radius:999px;background:var(--bg-2);font-weight:600;font-size:.95rem;color:var(--ink-2)}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff}
+.panel{display:none;grid-template-columns:auto 1fr;gap:56px;align-items:center;background:var(--bg-2);border-radius:var(--r-lg);padding:48px}
+.panel.on{display:grid}
+.panel h3{font-size:1.7rem;margin-bottom:12px}
+.panel p{color:var(--ink-2);font-size:1.05rem}
+.panel ul{list-style:none;display:grid;gap:10px;margin-top:20px}
+.panel li{display:flex;gap:12px;align-items:flex-start}
+.panel li::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;background:var(--green-soft) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230fa66f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4L19 7'/></svg>") center/14px no-repeat;margin-top:2px}
+@media (max-width:860px){.panel{grid-template-columns:1fr;padding:28px;gap:28px;justify-items:center}.panel>div:last-child{justify-self:stretch}}
 
-    .lang-btn {
-      border: none;
-      background: transparent;
-      color: var(--subtle);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: background 0.14s ease, color 0.14s ease;
-    }
+/* benefits */
+.benefits{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.benefit{padding:26px;border-radius:var(--r-lg);background:#fff;border:1px solid var(--line);display:grid;gap:10px;align-content:start}
+.benefit p{color:var(--ink-2);font-size:.95rem}
+@media (max-width:960px){.benefits{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.benefits{grid-template-columns:1fr}}
+.audience{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.audience span{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600;font-size:.9rem;color:var(--ink-2);background:#fff}
 
-    .lang-btn:hover {
-      color: var(--ink);
-    }
+/* install */
+.ipanel{display:none}
+.ipanel.on{display:block}
+.ipanel ol{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:i}
+.ipanel li{display:grid;gap:8px;align-content:start;padding:24px;border-radius:var(--r-lg);background:#fff;border:1px solid var(--line)}
+.ipanel li::before{counter-increment:i;content:counter(i);width:34px;height:34px;border-radius:11px;background:var(--ink);color:var(--green);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.95rem}
+.ipanel li b{display:block}
+.ipanel li span{color:var(--ink-2);font-size:.95rem}
+.ipanel kbd{font-family:inherit;background:var(--bg-2);border-radius:6px;padding:1px 7px;font-weight:700;font-size:.9em}
+.install-foot{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-top:28px;color:var(--ink-2);font-size:.95rem}
+.install-foot .url{font-weight:700;color:var(--ink);font-size:1.05rem}
+@media (max-width:760px){.ipanel ol{grid-template-columns:1fr}}
 
-    .lang-btn.active {
-      background: var(--surface);
-      color: var(--blue);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-    }
+/* pricing */
+.cycle{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:32px}
+.cycle button{padding:9px 16px;border-radius:999px;font-weight:700;font-size:.92rem;color:var(--ink-2);display:inline-flex;align-items:center;gap:8px}
+.cycle button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.cycle .save{background:var(--green);color:var(--navy);border-radius:999px;padding:2px 8px;font-size:.72rem;font-weight:800}
+.plans{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;max-width:860px}
+.plan{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:32px;display:grid;gap:20px;align-content:start;position:relative}
+.plan.pro{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
+.plan .tag{position:absolute;top:-14px;left:28px;background:var(--green);color:var(--navy);border-radius:999px;padding:5px 12px;font-size:.78rem;font-weight:800}
+.plan .name{font-size:1.3rem;font-weight:800;letter-spacing:-0.02em}
+.plan .for{color:var(--ink-2);font-size:.95rem;margin-top:4px}
+.plan.pro .for{color:var(--navy-mute)}
+.price{display:flex;align-items:baseline;gap:8px}
+.price b{font-size:2.8rem;font-weight:800;letter-spacing:-0.04em;font-variant-numeric:tabular-nums;line-height:1}
+.price span{color:var(--ink-3);font-weight:600}
+.plan.pro .price span{color:var(--navy-mute)}
+.price-note{font-size:.85rem;color:var(--ink-3);margin-top:6px}
+.plan.pro .price-note{color:var(--navy-mute)}
+.plan ul{list-style:none;display:grid;gap:10px;border-top:1px solid var(--line);padding-top:20px}
+.plan.pro ul{border-color:rgba(255,255,255,.12)}
+.plan li{display:flex;gap:12px;align-items:flex-start;font-size:.97rem}
+.plan li::before{content:"";flex:none;width:20px;height:20px;border-radius:50%;background:var(--green-soft) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230fa66f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4L19 7'/></svg>") center/12px no-repeat;margin-top:3px}
+.plan.pro li::before{background-color:rgba(79,227,163,.15);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234fe3a3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4L19 7'/></svg>")}
+.plan .btn{justify-self:start}
+.fine{margin-top:20px;font-size:.85rem;color:var(--ink-3);max-width:70ch}
+@media (max-width:760px){.plans{grid-template-columns:1fr}}
 
-    .brand-lockup {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin: 0 0 10px;
-    }
+/* faq */
+.faq{display:grid;gap:8px;max-width:760px}
+.faq details{border:1px solid var(--line);border-radius:18px;padding:0 22px;background:#fff}
+.faq summary{list-style:none;cursor:pointer;padding:18px 0;font-weight:700;display:flex;justify-content:space-between;gap:16px;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:1.4rem;color:var(--ink-3);font-weight:500}
+.faq details[open] summary::after{content:"–"}
+.faq details p{padding:0 0 18px;color:var(--ink-2)}
 
-    .brand-logo {
-      width: 42px;
-      height: 42px;
-      flex-shrink: 0;
-    }
-
-    h1 {
-      font-size: 34px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      margin: 0;
-      line-height: 1.1;
-    }
-
-    .lead {
-      font-size: 15px;
-      color: var(--muted);
-      margin: 0 0 28px;
-      line-height: 1.5;
-    }
-
-    .card {
-      display: block;
-      text-decoration: none;
-      color: inherit;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px 22px;
-      transition: transform 0.14s ease, border-color 0.14s ease;
-      box-shadow: 0 2px 10px rgba(16, 20, 29, 0.05);
-    }
-
-    .card:hover {
-      transform: translateY(-2px);
-      border-color: var(--blue);
-    }
-
-    .card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-
-    .app-title {
-      font-size: 20px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .mark {
-      color: var(--blue);
-      font-size: 22px;
-    }
-
-    .pill {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--blue-soft);
-      color: var(--blue);
-    }
-
-    .card-desc {
-      font-size: 14px;
-      color: var(--muted);
-      line-height: 1.45;
-      margin: 0 0 14px;
-    }
-
-    .card-link {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--blue);
-    }
-
-    .site-footer {
-      margin-top: 26px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 10px 16px;
-      font-size: 13px;
-      color: var(--subtle);
-    }
-
-    .site-footer a {
-      color: var(--muted);
-      text-decoration: none;
-      font-weight: 500;
-    }
-
-    .site-footer a:hover {
-      color: var(--blue);
-      text-decoration: underline;
-    }
-  </style>
+/* cta + footer */
+.cta-band{background:var(--navy);color:var(--navy-ink);border-radius:var(--r-lg);padding:56px 48px;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;overflow:hidden;position:relative}
+.cta-band p{color:var(--navy-mute);margin-top:8px}
+.cta-band svg.bg{position:absolute;right:-30px;top:-50px;width:340px;height:190px;opacity:.14}
+@media (max-width:760px){.cta-band{grid-template-columns:1fr;padding:32px}}
+footer{padding:40px 0 56px;color:var(--ink-3);font-size:.9rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center}
+footer .logo{color:var(--ink);font-size:1.05rem}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-left:auto}
+footer a:hover{color:var(--ink)}
+</style>
 </head>
 <body>
-  <main>
-    <div class="top-row">
-      <div class="domain-tag">komplexitaet.online</div>
-      <div class="lang-switch" role="group" aria-label="Language / Sprache / Lingua">
-        <button type="button" class="lang-btn" data-lang="de">DE</button>
-        <button type="button" class="lang-btn" data-lang="it">IT</button>
-        <button type="button" class="lang-btn active" data-lang="en">EN</button>
-      </div>
-    </div>
 
-    <div class="brand-lockup">
-      <svg class="brand-logo" viewBox="0 0 100 100" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="k-rb-top" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#4c82ff"/>
-            <stop offset="100%" stop-color="#1d55e8"/>
-          </linearGradient>
-          <linearGradient id="k-rb-bot" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#18b882"/>
-            <stop offset="100%" stop-color="#1d55e8"/>
-          </linearGradient>
-        </defs>
-        <rect x="19" y="15" width="16" height="70" rx="8" fill="var(--ink)"/>
-        <path d="M35 47 L65 16 C67 14 70 15 73 15 H82 L50 50 H35 Z" fill="url(#k-rb-top)"/>
-        <path d="M35 50 L50 43 L83 85 H66 C63 85 61 84 59 81 L35 53 Z" fill="url(#k-rb-bot)"/>
-      </svg>
-      <h1>komplexität</h1>
-    </div>
-    <p class="lead" id="home-lead">Projects &amp; local-first web applications.</p>
-
-    <a class="card" href="./moebius/">
-      <div class="card-top">
-        <span class="app-title"><span class="mark">∞</span> möbius</span>
-        <span class="pill" id="home-pill">PWA · EN / DE / IT</span>
-      </div>
-      <p class="card-desc" id="home-desc">
-        100% local athlete weekly training schedule, PDF plan reader, recovery window finder, and rule-based assistant.
-      </p>
-      <span class="card-link" id="home-cta">Open /moebius →</span>
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="möbius">
+      <svg viewBox="0 0 100 56" aria-hidden="true"><path d="M50 28 C 36 4, 10 4, 10 28 C 10 52, 36 52, 50 28 C 64 4, 90 4, 90 28 C 90 52, 64 52, 50 28 Z" fill="none" stroke="#4fe3a3" stroke-width="9" stroke-linecap="round"/></svg>
+      möbius
     </a>
+    <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navLinks" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="nav-links" id="navLinks">
+      <a href="#so-gehts" data-i18n="nav.how">So funktioniert's</a>
+      <a href="#funktionen" data-i18n="nav.features">Funktionen</a>
+      <a href="#vorteile" data-i18n="nav.benefits">Vorteile</a>
+      <a href="#installieren" data-i18n="nav.install">Installieren</a>
+      <a href="#preise" data-i18n="nav.pricing">Preise</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Sprache">
+      <button type="button" data-lang="de" aria-pressed="true">DE</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      <button type="button" data-lang="it" aria-pressed="false">IT</button>
+    </div>
+    <a class="btn btn-primary" href="./moebius/" data-i18n="nav.open">App öffnen</a>
+  </div>
+</header>
 
-    <footer class="site-footer" aria-label="Legal and support">
-      <span>© REHFORM</span>
-      <a href="./moebius/pricing/">Pricing</a>
-      <a href="./terms/">Terms</a>
-      <a href="./privacy/">Privacy</a>
-      <a href="./refund/">Refund Policy</a>
+<main id="top">
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1 data-i18n-html="hero.h1">Pflicht und Training.<br><span>Ein Kalender.</span></h1>
+      <p class="lead" data-i18n="hero.lead">Stundenplan, Schicht oder Verein rein, Trainingsplan dazu. möbius findet die Zeit und passt dein Training an, wenn sich die Woche ändert.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="./moebius/" data-i18n="hero.cta1">Kostenlos starten</a>
+        <a class="btn btn-ghost" href="#installieren" data-i18n="hero.cta2">App installieren</a>
+      </div>
+      <div class="hero-meta">
+        <span><i></i><span data-i18n="hero.m1">Web-App, kein App Store</span></span>
+        <span><i></i><span data-i18n="hero.m2">iPhone, Android, PC</span></span>
+        <span><i></i>DE · EN · IT</span>
+      </div>
+    </div>
+    <div class="demo">
+      <div class="phone">
+        <div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div>
+        <div class="inner"></div>
+        <div class="scr">
+          <video id="demo" muted playsinline loop preload="metadata" poster="video/poster_de.jpg" aria-label="Demo der App möbius">
+            <source id="demoSrc" src="video/demo_de.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="isl"></div>
+        <div class="glass"></div>
+      </div>
+      <div class="demo-ctl">
+        <button type="button" id="playBtn" aria-pressed="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg><span data-i18n="demo.pause">Pause</span></button>
+        <button type="button" id="restartBtn"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg><span data-i18n="demo.restart">Von vorn</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="so-gehts">
+  <div class="wrap">
+    <div class="trio" id="trio"></div>
+    <div class="sec-head" style="margin-top:88px">
+      <span class="eyebrow" data-i18n="how.eyebrow">So funktioniert's</span>
+      <h2 data-i18n="how.h2">Drei Schritte. Den Rest macht möbius.</h2>
+    </div>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<section id="funktionen" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow" data-i18n="feat.eyebrow">Funktionen</span>
+      <h2 data-i18n="feat.h2">Was dein Kalender nicht kann.</h2>
+    </div>
+    <div class="tabs" role="tablist" id="featTabs"></div>
+    <div id="featPanels"></div>
+  </div>
+</section>
+
+<section class="alt" id="vorteile">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow" data-i18n="ben.eyebrow">Vorteile</span>
+      <h2 data-i18n="ben.h2">Weniger planen. Mehr trainieren.</h2>
+    </div>
+    <div class="benefits" id="benefits"></div>
+    <div class="audience" id="audience"></div>
+  </div>
+</section>
+
+<section id="installieren">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow" data-i18n="inst.eyebrow">Installieren</span>
+      <h2 data-i18n="inst.h2">In einer Minute auf dem Startbildschirm.</h2>
+      <p class="lead" data-i18n="inst.lead">möbius ist eine Web-App. Kein App Store, keine Wartezeit, läuft auch offline.</p>
+    </div>
+    <div class="tabs" role="tablist" id="instTabs"></div>
+    <div id="instPanels"></div>
+    <div class="install-foot">
+      <span class="url">komplexitaet.online/moebius</span>
+      <a class="btn btn-dark" href="./moebius/" data-i18n="inst.btn">möbius öffnen</a>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="preise">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow" data-i18n="price.eyebrow">Preise</span>
+      <h2 data-i18n="price.h2">Kostenlos starten. Pro, wenn du mehr willst.</h2>
+    </div>
+    <div class="cycle" role="group" aria-label="Abrechnung">
+      <button type="button" data-cycle="month" aria-pressed="false" data-i18n="price.month">Monatlich</button>
+      <button type="button" data-cycle="year" aria-pressed="true"><span data-i18n="price.year">Jährlich</span> <span class="save" data-i18n="price.save">2 Monate gratis</span></button>
+    </div>
+    <div class="plans">
+      <article class="plan">
+        <div><div class="name">Standard</div><div class="for" data-i18n="price.std.for">Pflicht und Training auf einer Zeitleiste.</div></div>
+        <div><div class="price"><b>0 €</b><span data-i18n="price.forever">für immer</span></div></div>
+        <ul id="stdList"></ul>
+        <a class="btn btn-light" href="./moebius/" data-i18n="price.std.cta">Kostenlos starten</a>
+      </article>
+      <article class="plan pro">
+        <span class="tag" data-i18n="price.pro.tag">Beliebt</span>
+        <div><div class="name">Pro</div><div class="for" data-i18n="price.pro.for">Für Wochen, die sich jede Woche ändern.</div></div>
+        <div><div class="price"><b id="proPrice">3,33 €</b><span data-i18n="price.perMonth">pro Monat</span></div><div class="price-note" id="proNote"></div></div>
+        <ul id="proList"></ul>
+        <a class="btn btn-primary" href="./moebius/pricing/" data-i18n="price.pro.cta">7 Tage kostenlos testen</a>
+      </article>
+    </div>
+    <p class="fine" data-i18n="price.fine">Preise inkl. MwSt., Abrechnung über Paddle. Jederzeit in der App kündbar.</p>
+  </div>
+</section>
+
+<section id="fragen">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow" data-i18n="faq.eyebrow">Fragen</span>
+      <h2 data-i18n="faq.h2">Kurz beantwortet.</h2>
+    </div>
+    <div class="faq" id="faq"></div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="cta-band">
+      <svg class="bg" viewBox="0 0 100 56" aria-hidden="true"><path d="M50 28 C 36 4, 10 4, 10 28 C 10 52, 36 52, 50 28 C 64 4, 90 4, 90 28 C 90 52, 64 52, 50 28 Z" fill="none" stroke="#4fe3a3" stroke-width="7" stroke-linecap="round"/></svg>
+      <div>
+        <h2 data-i18n="cta.h2">Volle Woche? Trainier trotzdem.</h2>
+        <p data-i18n="cta.p">Plan reinwerfen, Zeit finden, loslegen.</p>
+      </div>
+      <a class="btn btn-primary" href="./moebius/" data-i18n="cta.btn">Kostenlos starten</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="logo"><svg viewBox="0 0 100 56" aria-hidden="true"><path d="M50 28 C 36 4, 10 4, 10 28 C 10 52, 36 52, 50 28 C 64 4, 90 4, 90 28 C 90 52, 64 52, 50 28 Z" fill="none" stroke="#1d55e8" stroke-width="9" stroke-linecap="round"/></svg>möbius</span>
+    <span data-i18n="foot.claim">Training, das sich deinem Leben anpasst.</span>
+    <span>© REHFORM</span>
+    <nav>
+      <a href="./terms/" data-i18n="foot.terms">AGB</a>
+      <a href="./privacy/" data-i18n="foot.privacy">Datenschutz</a>
+      <a href="./refund/" data-i18n="foot.refund">Rückerstattung</a>
       <a href="mailto:contact@rehform.pro">contact@rehform.pro</a>
-    </footer>
-  </main>
+    </nav>
+  </div>
+</footer>
+
 </body>
 </html>
