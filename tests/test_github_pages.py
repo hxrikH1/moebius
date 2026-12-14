@@ -27,15 +27,19 @@ def test_github_pages_root_and_moebius_subpage_completeness():
 
     with open(os.path.join(DOCS_DIR, "index.html"), "r", encoding="utf-8") as f:
         root_html = f.read()
-        assert "./moebius/" in root_html
+        # Waitlist landing page: the PWA is not linked directly any more
+        assert "./moebius/" not in root_html
+        assert 'id="wlForm"' in root_html
+        assert "#warteliste" in root_html
         assert "./home.js" in root_html
         assert 'data-website-id="da000558-03a2-4d14-8da5-45f7fdf9e470"' in root_html
 
     with open(os.path.join(DOCS_DIR, "home.js"), "r", encoding="utf-8") as f:
         home_js = f.read()
-        assert "Kostenlos starten" in home_js
-        assert "Start for free" in home_js
-        assert "Inizia gratis" in home_js
+        assert "Auf die Warteliste" in home_js
+        assert "Join the waitlist" in home_js
+        assert "In lista d’attesa" in home_js
+        assert "contact@rehform.pro" in home_js
 
     for lang in ("de", "en", "it"):
         assert os.path.isfile(os.path.join(DOCS_DIR, "video", f"demo_{lang}.mp4"))

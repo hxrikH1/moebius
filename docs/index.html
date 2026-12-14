@@ -7,25 +7,26 @@
   <link rel="icon" type="image/svg+xml" href="./logo.svg">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <script defer src="https://cloud.umami.is/script.js" data-website-id="da000558-03a2-4d14-8da5-45f7fdf9e470" data-domains="komplexitaet.online,www.komplexitaet.online,mirkohu.github.io"></script>
-  <script defer src="./home.js?v=20261214b"></script>
-<title>möbius – Pflicht und Training. Ein Kalender.</title>
-<meta name="description" content="möbius: Pflicht und Training in einem Kalender. Pläne einlesen, KI-Chat, Live-Erinnerungen, Training, das sich anpasst.">
+  <script defer src="./home.js?v=20261214c"></script>
+<title>möbius – Alltag und Training in einem Kalender. Jetzt auf die Warteliste.</title>
+<meta name="description" content="möbius koordiniert Alltag und Training in einem Kalender: Pläne einlesen, KI-Chat, Live-Erinnerungen. Jetzt auf die Warteliste, Pro für immer kostenlos. Launch Ende Dezember 2026.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
 <style>
 :root{
   /* Palette: Nachtblau aus dem Produktvideo, Möbius-Grün als einziger Akzent, viel Weiß */
-  --bg:#ffffff; --bg-2:#f5f6f9; --line:#e6e9ef;
-  --ink:#0f1420; --ink-2:#4b5466; --ink-3:#8a93a6;
+  --bg:#ffffff; --bg-2:#eef1f6; --line:#dde2ea; --shadow:0 1px 2px rgba(15,20,32,.04),0 12px 32px rgba(15,20,32,.08); --shadow-lg:0 2px 4px rgba(15,20,32,.05),0 24px 60px rgba(15,20,32,.14);
+  --ink:#0f1420; --ink-2:#4b5466; --ink-3:#66708a;
   --navy:#0b1430; --navy-2:#13224a; --navy-ink:#eef2ff; --navy-mute:#a9b6d6;
-  --blue:#1d55e8; --blue-soft:#e9effd; --green:#4fe3a3; --green-deep:#0fa66f; --green-soft:#e2f7ec; --red:#d42638;
+  --blue:#1d55e8; --blue-soft:#e9effd; --green:#4fe3a3; --green-deep:#0b7a52; --green-soft:#e2f7ec; --red:#d42638;
   --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:20px; --r-lg:28px; --max:1080px;
   /* Layout: dunkler Hero mit Handy, danach weiße Abschnitte mit einer Idee pro Abschnitt */
   color-scheme:light;
 }
 *{box-sizing:border-box;margin:0;padding:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased;font-optical-sizing:auto}
@@ -33,7 +34,7 @@ img,video,svg{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 h1,h2,h3{text-wrap:balance;letter-spacing:-0.03em;line-height:1.05}
-h1{font-size:clamp(2.6rem,6vw,4.6rem);font-weight:800}
+h1{font-size:clamp(2.2rem,4.4vw,3.4rem);font-weight:800}
 h2{font-size:clamp(1.8rem,3.6vw,2.6rem);font-weight:800}
 h3{font-size:1.15rem;font-weight:700;letter-spacing:-0.015em}
 p{max-width:58ch}
@@ -64,6 +65,11 @@ section{padding:96px 0}
 .nav-links{display:flex;gap:2px;margin-left:auto}
 .nav-links a{padding:8px 12px;border-radius:999px;font-size:.95rem;font-weight:600;color:var(--navy-mute)}
 .nav-links a:hover{color:#fff}
+.nav-links a.active{color:#fff;background:rgba(255,255,255,.1)}
+.progress{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--green);pointer-events:none}
+.sticky-cta{position:fixed;left:14px;right:14px;bottom:14px;z-index:40;display:none;transform:translateY(130%);transition:transform .35s cubic-bezier(.2,.7,.2,1);box-shadow:0 12px 32px rgba(11,20,48,.35)}
+.sticky-cta.show{transform:none}
+@media (max-width:900px){.sticky-cta{display:inline-flex}}
 .lang{display:inline-flex;background:rgba(255,255,255,.08);border-radius:999px;padding:3px}
 .lang button{padding:5px 11px;border-radius:999px;font-size:.78rem;font-weight:700;color:var(--navy-mute);letter-spacing:.04em}
 .lang button[aria-pressed="true"]{background:var(--green);color:var(--navy)}
@@ -78,9 +84,17 @@ section{padding:96px 0}
   .nav .btn-primary{display:none}
 }
 
+/* scroll */
+.rv{opacity:0;transform:translateY(24px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+.rv.in{opacity:1;transform:none}
+.lift{transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s,border-color .25s}
+.lift:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);border-color:#c9d1dd}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.lift:hover{transform:none}}
+
 /* hero */
 .hero{background:radial-gradient(1000px 600px at 15% 0%,var(--navy-2) 0%,var(--navy) 60%);color:var(--navy-ink);padding:80px 0 72px;overflow:hidden}
 .hero .wrap{display:grid;grid-template-columns:1fr auto;gap:56px;align-items:center}
+.hero-copy,.demo{will-change:transform}
 .hero h1 span{color:var(--green)}
 .hero .lead{color:var(--navy-mute);margin-top:22px;font-size:1.2rem;max-width:44ch}
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
@@ -104,12 +118,67 @@ section{padding:96px 0}
 .phone .k1{left:-1%;top:19%;height:4%}.phone .k2{left:-1%;top:26%;height:7%}.phone .k3{left:-1%;top:35%;height:7%}.phone .k4{right:-1%;top:29%;height:11%}
 .phone.sm{--w:230px;box-shadow:0 24px 60px rgba(15,20,32,.22),inset 0 0 0 1px rgba(255,255,255,.12)}
 
+/* waitlist form */
+.wl{display:grid;gap:10px;max-width:520px}
+.wl-row{display:flex;gap:8px;background:#fff;border-radius:999px;padding:6px 6px 6px 20px;border:1px solid var(--line);align-items:center}
+.hero .wl-row{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16)}
+.wl-row input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:1rem;color:inherit;outline:none;padding:10px 0}
+.wl-row input::placeholder{color:var(--ink-3)}
+.hero .wl-row input::placeholder{color:var(--navy-mute)}
+.wl-row .btn{padding:12px 20px}
+.wl-note{font-size:.85rem;color:var(--ink-3)}
+.hero .wl-note{color:var(--navy-mute)}
+.wl-note b{color:var(--green-deep);font-weight:700}
+.hero .wl-note b{color:var(--green)}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:28px;max-width:720px;box-shadow:var(--shadow)}
+.form label{display:grid;gap:6px;font-size:.9rem;font-weight:600;color:var(--ink-2)}
+.form input,.form select,.form textarea{font:inherit;font-size:1rem;padding:12px 14px;border:1px solid #cfd6e2;border-radius:14px;background:#fff;color:var(--ink);width:100%;transition:border-color .15s,box-shadow .15s}
+.form input:focus,.form select:focus,.form textarea:focus{outline:none;border-color:var(--green-deep);box-shadow:0 0 0 4px rgba(11,122,82,.15)}
+.form textarea{min-height:90px;resize:vertical}
+.form .full{grid-column:1/-1}
+.form .check{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:.9rem;color:var(--ink-2)}
+.form .check input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--green-deep)}
+.form .actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.form .status{grid-column:1/-1;display:none;padding:14px 16px;border-radius:14px;background:var(--green-soft);color:#0a6b47;font-weight:600}
+.form .status.on{display:block}
+.form .status.err{background:#fdebec;color:#a51c2b}
+.contact{margin-top:18px;color:var(--ink-2);font-size:.95rem}
+.contact a{font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:640px){.form{grid-template-columns:1fr;padding:20px}.wl-row{flex-direction:column;border-radius:22px;padding:6px}.wl-row input{padding:12px 14px;width:100%}.wl-row .btn{width:100%}}
+/* roadmap */
+.road{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.road div{padding:26px;border-radius:var(--r-lg);background:#fff;border:1px solid var(--line);display:grid;gap:8px;align-content:start;box-shadow:var(--shadow);position:relative}
+.road div::after{content:"";position:absolute;left:26px;top:0;width:44px;height:4px;border-radius:0 0 4px 4px;background:var(--green-deep)}
+.road .now::after{background:var(--green)}
+.road .when{font-size:.78rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--green-deep)}
+.road .now .when{color:var(--navy)}
+.road .now{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
+.road .now .when{color:var(--green)}
+.road p{color:var(--ink-2);font-size:.95rem}
+.road .now p{color:var(--navy-mute)}
+@media (max-width:760px){.road{grid-template-columns:1fr}}
+.pro-box{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;background:radial-gradient(700px 400px at 100% 0%,var(--navy-2) 0%,var(--navy) 65%);color:#fff;border-radius:var(--r-lg);padding:48px;box-shadow:var(--shadow-lg)}
+.pro-box h3{font-size:1.7rem;margin-bottom:10px}
+.pro-box p{color:#c7d1ea}
+.pro-box li{opacity:0;transform:translateX(14px);transition:opacity .5s,transform .5s;transition-delay:var(--d,0s)}
+.pro-box.in li{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.pro-box li{opacity:1;transform:none;transition:none}}
+.pro-box ul{list-style:none;display:grid;gap:10px}
+.pro-box li{display:flex;gap:12px;align-items:flex-start}
+.pro-box li::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;background:rgba(79,227,163,.15) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234fe3a3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4L19 7'/></svg>") center/14px no-repeat;margin-top:2px}
+.pro-box .big{font-size:2.4rem;font-weight:800;letter-spacing:-0.04em;line-height:1.05;margin-bottom:10px}
+.pro-box .big span{color:var(--green)}
+@media (max-width:860px){.pro-box{grid-template-columns:1fr;padding:28px}}
+.badge-top{display:inline-flex;align-items:center;gap:8px;background:rgba(79,227,163,.12);border:1px solid rgba(79,227,163,.35);color:var(--green);border-radius:999px;padding:6px 12px;font-size:.8rem;font-weight:700;margin-bottom:22px}
+.badge-top i{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.badge-top i{animation:none}}
 /* trio */
 .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.trio div{display:flex;gap:14px;align-items:center;padding:18px 20px;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.trio div{display:flex;gap:14px;align-items:center;padding:18px 20px;border:1px solid var(--line);border-radius:var(--r);background:#fff;box-shadow:var(--shadow)}
 .trio b{display:block;font-size:1rem;letter-spacing:-0.01em}
 .trio small{color:var(--ink-2);font-size:.9rem}
-.ico{width:44px;height:44px;border-radius:14px;background:var(--green-soft);color:var(--green-deep);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.ico{width:44px;height:44px;border-radius:14px;background:var(--navy);color:var(--green);display:inline-flex;align-items:center;justify-content:center;flex:none}
 .ico svg{width:22px;height:22px}
 @media (max-width:760px){.trio{grid-template-columns:1fr}}
 
@@ -120,27 +189,58 @@ section{padding:96px 0}
 .step p{color:var(--ink-2)}
 @media (max-width:760px){.steps{grid-template-columns:1fr}}
 
-/* features */
+/* features: sticky phone, text blocks scroll */
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:28px}
-.tab{padding:11px 18px;border-radius:999px;background:var(--bg-2);font-weight:600;font-size:.95rem;color:var(--ink-2)}
+.tab{flex:none;padding:11px 18px;border-radius:999px;background:var(--bg-2);font-weight:600;font-size:.95rem;color:var(--ink-2);white-space:nowrap;transition:background .2s,color .2s}
+.tab:hover{background:#e2e7ef;color:var(--ink)}
 .tab[aria-selected="true"]{background:var(--ink);color:#fff}
-.panel{display:none;grid-template-columns:auto 1fr;gap:56px;align-items:center;background:var(--bg-2);border-radius:var(--r-lg);padding:48px}
-.panel.on{display:grid}
-.panel h3{font-size:1.7rem;margin-bottom:12px}
-.panel p{color:var(--ink-2);font-size:1.05rem}
-.panel ul{list-style:none;display:grid;gap:10px;margin-top:20px}
-.panel li{display:flex;gap:12px;align-items:flex-start}
-.panel li::before{content:"";flex:none;width:22px;height:22px;border-radius:50%;background:var(--green-soft) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230fa66f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4L19 7'/></svg>") center/14px no-repeat;margin-top:2px}
-@media (max-width:860px){.panel{grid-template-columns:1fr;padding:28px;gap:28px;justify-items:center}.panel>div:last-child{justify-self:stretch}}
+.story{display:grid;grid-template-columns:300px 1fr;gap:48px;align-items:start}
+.story-stick{position:sticky;top:96px}
+.story-stage{position:relative;display:grid;justify-items:center;padding:8px 0 0}
+.story-stage .phone.sm{--w:250px;box-shadow:0 30px 70px rgba(15,20,32,.28),inset 0 0 0 1px rgba(255,255,255,.12)}
+.story-stage .scr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s}
+.story-stage .scr img.on{opacity:1}
+.story-dots{display:flex;gap:6px;margin-top:22px;position:relative}
+.story-dots i{width:6px;height:6px;border-radius:50%;background:#cfd6e2;transition:width .3s,background .3s}
+.story-dots i.on{width:22px;border-radius:999px;background:var(--green-deep)}
+.story-steps{display:grid;gap:12px}
+.story-step{display:grid;grid-template-columns:40px 1fr;gap:18px;padding:22px 24px;border-radius:22px;border:1px solid var(--line);background:#fff;opacity:.72;transition:opacity .35s,box-shadow .35s,border-color .35s,transform .35s;cursor:pointer;position:relative;overflow:hidden}
+.story-step::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--green);transform:scaleY(0);transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.story-step:hover{opacity:1}
+.story-step.on{opacity:1;box-shadow:var(--shadow);border-color:#c9d1dd}
+.story-step.on::before{transform:none}
+.story-step .num{width:40px;height:40px;border-radius:13px;background:var(--bg-2);color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:800;letter-spacing:.04em;transition:background .35s,color .35s}
+.story-step.on .num{background:var(--navy);color:var(--green)}
+.story-step h3{font-size:1.25rem;margin-bottom:6px;line-height:1.2}
+.story-step p{color:var(--ink-2);font-size:.98rem}
+.story-step ul{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.story-step li{display:inline-flex;gap:8px;align-items:center;font-size:.88rem;font-weight:600;color:var(--ink);background:var(--bg-2);border-radius:999px;padding:6px 12px 6px 8px}
+.story-step li::before{content:"";flex:none;width:18px;height:18px;border-radius:50%;background:var(--green-soft) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b7a52' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4L19 7'/></svg>") center/11px no-repeat}
+.story-step.on li{background:var(--green-soft)}
+@media (max-width:860px){
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;position:sticky;top:64px;z-index:6;background:#fff;padding:10px 0;margin:0 -16px 10px;padding-inline:16px}
+  .tabs::-webkit-scrollbar{display:none}
+  .story{display:block}
+  .story-stick{top:calc(64px + var(--tabs-h,66px));z-index:5;background:#fff;margin:0 -16px 12px;padding:4px 16px 10px;box-shadow:0 14px 14px -14px rgba(15,20,32,.12)}
+  .story-stage{padding:0}
+  .story-stage .phone.sm{--w:110px;box-shadow:0 14px 34px rgba(15,20,32,.25),inset 0 0 0 1px rgba(255,255,255,.12)}
+  .story-dots{margin-top:10px}
+  .story-step{padding:18px;min-height:0;grid-template-columns:34px 1fr;gap:12px;display:grid;align-content:start}
+  .story-step .num{width:34px;height:34px;border-radius:10px;font-size:.8rem}
+  .story-step h3{font-size:1.1rem}
+  .story-step p{font-size:.93rem}
+  .story-steps{gap:10px}
+}
 
 /* benefits */
 .benefits{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-.benefit{padding:26px;border-radius:var(--r-lg);background:#fff;border:1px solid var(--line);display:grid;gap:10px;align-content:start}
+.benefit{padding:26px;border-radius:var(--r-lg);background:#fff;border:1px solid var(--line);display:grid;gap:10px;align-content:start;box-shadow:var(--shadow)}
+.benefit::before{content:"";width:36px;height:4px;border-radius:4px;background:var(--green-deep);margin-bottom:4px}
 .benefit p{color:var(--ink-2);font-size:.95rem}
 @media (max-width:960px){.benefits{grid-template-columns:1fr 1fr}}
 @media (max-width:560px){.benefits{grid-template-columns:1fr}}
 .audience{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
-.audience span{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:600;font-size:.9rem;color:var(--ink-2);background:#fff}
+.audience span{border:1px solid #cfd6e2;border-radius:999px;padding:8px 14px;font-weight:600;font-size:.9rem;color:var(--ink);background:#fff}
 
 /* install */
 .ipanel{display:none}
@@ -176,7 +276,7 @@ section{padding:96px 0}
 .plan ul{list-style:none;display:grid;gap:10px;border-top:1px solid var(--line);padding-top:20px}
 .plan.pro ul{border-color:rgba(255,255,255,.12)}
 .plan li{display:flex;gap:12px;align-items:flex-start;font-size:.97rem}
-.plan li::before{content:"";flex:none;width:20px;height:20px;border-radius:50%;background:var(--green-soft) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230fa66f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4L19 7'/></svg>") center/12px no-repeat;margin-top:3px}
+.plan li::before{content:"";flex:none;width:20px;height:20px;border-radius:50%;background:var(--green-soft) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b7a52' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4L19 7'/></svg>") center/12px no-repeat;margin-top:3px}
 .plan.pro li::before{background-color:rgba(79,227,163,.15);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234fe3a3' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4L19 7'/></svg>")}
 .plan .btn{justify-self:start}
 .fine{margin-top:20px;font-size:.85rem;color:var(--ink-3);max-width:70ch}
@@ -184,11 +284,12 @@ section{padding:96px 0}
 
 /* faq */
 .faq{display:grid;gap:8px;max-width:760px}
-.faq details{border:1px solid var(--line);border-radius:18px;padding:0 22px;background:#fff}
+.faq details{border:1px solid var(--line);border-radius:18px;padding:0 22px;background:#fff;box-shadow:var(--shadow);transition:border-color .2s}
+.faq details[open]{border-color:#c9d1dd}
 .faq summary{list-style:none;cursor:pointer;padding:18px 0;font-weight:700;display:flex;justify-content:space-between;gap:16px;align-items:center}
 .faq summary::-webkit-details-marker{display:none}
-.faq summary::after{content:"+";font-size:1.4rem;color:var(--ink-3);font-weight:500}
-.faq details[open] summary::after{content:"–"}
+.faq summary::after{content:"+";font-size:1.4rem;color:var(--ink-3);font-weight:500;transition:transform .25s}
+.faq details[open] summary::after{transform:rotate(45deg)}
 .faq details p{padding:0 0 18px;color:var(--ink-2)}
 
 /* cta + footer */
@@ -213,31 +314,36 @@ footer a:hover{color:var(--ink)}
     </a>
     <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navLinks" aria-label="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav class="nav-links" id="navLinks">
-      <a href="#so-gehts" data-i18n="nav.how">So funktioniert's</a>
       <a href="#funktionen" data-i18n="nav.features">Funktionen</a>
       <a href="#vorteile" data-i18n="nav.benefits">Vorteile</a>
-      <a href="#installieren" data-i18n="nav.install">Installieren</a>
-      <a href="#preise" data-i18n="nav.pricing">Preise</a>
+      <a href="#plan" data-i18n="nav.plan">Launch</a>
+      <a href="#fragen" data-i18n="nav.faq">Fragen</a>
     </nav>
     <div class="lang" role="group" aria-label="Sprache">
       <button type="button" data-lang="de" aria-pressed="true">DE</button>
       <button type="button" data-lang="en" aria-pressed="false">EN</button>
       <button type="button" data-lang="it" aria-pressed="false">IT</button>
     </div>
-    <a class="btn btn-primary" href="./moebius/" data-i18n="nav.open">App öffnen</a>
+    <a class="btn btn-primary" href="#warteliste" data-i18n="nav.wait">Auf die Warteliste</a>
   </div>
+  <i class="progress" id="progress" aria-hidden="true"></i>
 </header>
 
 <main id="top">
 <section class="hero">
   <div class="wrap">
-    <div>
-      <h1 data-i18n-html="hero.h1">Pflicht und Training.<br><span>Ein Kalender.</span></h1>
-      <p class="lead" data-i18n="hero.lead">Stundenplan, Schicht oder Verein rein, Trainingsplan dazu. möbius findet die Zeit und passt dein Training an, wenn sich die Woche ändert.</p>
-      <div class="hero-cta">
-        <a class="btn btn-primary" href="./moebius/" data-i18n="hero.cta1">Kostenlos starten</a>
-        <a class="btn btn-ghost" href="#installieren" data-i18n="hero.cta2">App installieren</a>
-      </div>
+    <div class="hero-copy">
+      <span class="badge-top"><i></i><span data-i18n="hero.badge">Launch Ende Dezember 2026</span></span>
+      <h1 data-i18n-html="hero.h1">Alltag und Training.<br><span>möbius koordiniert beides.</span></h1>
+      <p class="lead" data-i18n="hero.lead">möbius legt Stundenplan, Schicht und Training auf eine Zeitleiste und passt dein Training an, wenn sich die Woche ändert.</p>
+      <form class="wl" id="wlHero" style="margin-top:30px">
+        <div class="wl-row">
+          <label class="sr" for="wlHeroEmail" data-i18n="form.email">E-Mail</label>
+          <input id="wlHeroEmail" type="email" name="email" required autocomplete="email" placeholder="deine@mail.de" data-i18n-ph="form.emailPh">
+          <button class="btn btn-primary" type="submit" data-i18n="hero.cta1">Auf die Warteliste</button>
+        </div>
+        <p class="wl-note" data-i18n-html="hero.note"><b>Pro kostenlos, für immer</b> für alle auf der Warteliste. Kein Spam, nur die Einladung zum Start.</p>
+      </form>
       <div class="hero-meta">
         <span><i></i><span data-i18n="hero.m1">Web-App, kein App Store</span></span>
         <span><i></i><span data-i18n="hero.m2">iPhone, Android, PC</span></span>
@@ -249,8 +355,8 @@ footer a:hover{color:var(--ink)}
         <div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div>
         <div class="inner"></div>
         <div class="scr">
-          <video id="demo" muted playsinline loop preload="metadata" poster="video/poster_de.jpg" aria-label="Demo der App möbius">
-            <source id="demoSrc" src="video/demo_de.mp4" type="video/mp4">
+          <video id="demo" muted playsinline loop preload="metadata" poster="./video/poster_de.jpg" aria-label="Demo der App möbius">
+            <source id="demoSrc" src="./video/demo_de.mp4" type="video/mp4">
           </video>
         </div>
         <div class="isl"></div>
@@ -264,14 +370,9 @@ footer a:hover{color:var(--ink)}
   </div>
 </section>
 
-<section id="so-gehts">
+<section id="so-gehts" style="padding-bottom:0">
   <div class="wrap">
-    <div class="trio" id="trio"><div><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"></path><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"></path></svg></span><span><b>Pläne einlesen</b><small>PDF, Foto, WebUntis</small></span></div><div><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"></path></svg></span><span><b>KI-Chat</b><small>Trägt ein und verschiebt</small></span></div><div><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10 21a2 2 0 0 0 4 0"></path></svg></span><span><b>Live-Erinnerungen</b><small>Push, bevor es kracht</small></span></div></div>
-    <div class="sec-head" style="margin-top:88px">
-      <span class="eyebrow" data-i18n="how.eyebrow">So funktioniert's</span>
-      <h2 data-i18n="how.h2">Drei Schritte. Den Rest macht möbius.</h2>
-    </div>
-    <div class="steps" id="steps"><article class="step"><h3>Pläne reinwerfen</h3><p>Stundenplan, Schichtplan, Trainingsplan. Als PDF, Foto oder direkt verbunden.</p></article><article class="step"><h3>Änderungen bestätigen</h3><p>Du siehst, was neu ist und wo es kracht. Ein Tipp, übernommen.</p></article><article class="step"><h3>Trainieren, wenn Zeit ist</h3><p>Fällt etwas aus, rückt dein Training. möbius sagt dir wohin.</p></article></div>
+    <div class="trio" id="trio"><div><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"></path></svg></span><span><b>Pro kostenlos, für immer</b><small>Für alle, die sich vor dem Start eintragen</small></span></div><div><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"></path></svg></span><span><b>KI-Funktionen zuerst</b><small>Chat, Plan-Import und Live-Erinnerungen</small></span></div><div><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg></span><span><b>Du bestimmst mit</b><small>Dein Feedback fließt direkt in die App</small></span></div></div>
   </div>
 </section>
 
@@ -281,8 +382,8 @@ footer a:hover{color:var(--ink)}
       <span class="eyebrow" data-i18n="feat.eyebrow">Funktionen</span>
       <h2 data-i18n="feat.h2">Was dein Kalender nicht kann.</h2>
     </div>
-    <div class="tabs" role="tablist" id="featTabs"><button type="button" class="tab" role="tab" id="ft0" aria-selected="true" aria-controls="fp0">Eine Zeitleiste</button><button type="button" class="tab" role="tab" id="ft1" aria-selected="false" aria-controls="fp1">Pläne &amp; Schnittstellen</button><button type="button" class="tab" role="tab" id="ft2" aria-selected="false" aria-controls="fp2">KI-Chat</button><button type="button" class="tab" role="tab" id="ft3" aria-selected="false" aria-controls="fp3">Live-Erinnerungen</button><button type="button" class="tab" role="tab" id="ft4" aria-selected="false" aria-controls="fp4">Anpassung</button><button type="button" class="tab" role="tab" id="ft5" aria-selected="false" aria-controls="fp5">Gemeinsam</button></div>
-    <div id="featPanels"><div class="panel on" role="tabpanel" id="fp0" aria-labelledby="ft0"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_timeline_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>Pflicht und Training zusammen</h3><p>Feste Termine blau, Training grün, freie Fenster sichtbar.</p><ul><li>Uni, Schule, Schicht und Verein in einer Ansicht</li><li>Fahrtzeit und Pausen eingerechnet</li><li>Tag, Woche, Monat</li></ul></div></div><div class="panel" role="tabpanel" id="fp1" aria-labelledby="ft1"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_plans_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>Jeden Plan einlesen oder verbinden</h3><p>PDF, Foto, Screenshot oder direkt aus WebUntis und anderen Schul- und Vereinssystemen.</p><ul><li>Vertretungs- und Stundenpläne aktualisieren sich von selbst</li><li>Vorschau: neu, verschoben, entfällt, Konflikt</li><li>Nichts wird ohne dein Okay übernommen</li></ul></div></div><div class="panel" role="tabpanel" id="fp2" aria-labelledby="ft2"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_chat_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>Sag es, möbius trägt es ein</h3><p>„Zahnarzt Mittwoch 15 Uhr.“ Der Termin steht, das Training rückt, du siehst die Änderung.</p><ul><li>Tippen oder sprechen</li><li>Fragen: „Wann habe ich diese Woche frei?“</li><li>Jede Änderung mit einem Tipp rückgängig</li></ul></div></div><div class="panel" role="tabpanel" id="fp3" aria-labelledby="ft3"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_alert_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>möbius meldet sich, bevor du es merkst</h3><p>Vorlesung fällt aus, Schicht dreht sich: Du bekommst den Vorschlag als Push.</p><ul><li>Hinweis mit Konsequenz und Lösung</li><li>Erinnerung vor jeder Einheit, auch offline</li><li>Konflikte, bevor sie passieren</li></ul></div></div><div class="panel" role="tabpanel" id="fp4" aria-labelledby="ft4"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_week_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>Training mit Verstand</h3><p>Kein harter Tag nach hart, der lange Lauf dort, wo Zeit ist, Ruhe nach Klausur oder Wettkampf.</p><ul><li>Regeln aus deinem Trainingsplan</li><li>Verschiebungen bleiben nachvollziehbar</li><li>Wochenziel im Blick</li></ul></div></div><div class="panel" role="tabpanel" id="fp5" aria-labelledby="ft5"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_together_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>Gemeinsam trainieren, ohne Account-Zwang</h3><p>Link schicken. Die andere Person sieht nur freie Zeiten und ihr findet sofort den gemeinsamen Slot.</p><ul><li>Kein Account für die andere Person</li><li>Nur freie Zeiten, nie Inhalte</li><li>Ein Tipp, in beiden Kalendern</li></ul></div></div></div>
+    <div class="tabs" id="featTabs"><button type="button" class="tab" id="ft0" aria-selected="true" aria-controls="fs0">Eine Zeitleiste</button><button type="button" class="tab" id="ft1" aria-selected="false" aria-controls="fs1">Pläne &amp; Schnittstellen</button><button type="button" class="tab" id="ft2" aria-selected="false" aria-controls="fs2">KI-Chat</button><button type="button" class="tab" id="ft3" aria-selected="false" aria-controls="fs3">Live-Erinnerungen</button><button type="button" class="tab" id="ft4" aria-selected="false" aria-controls="fs4">Anpassung</button><button type="button" class="tab" id="ft5" aria-selected="false" aria-controls="fs5">Gemeinsam</button></div>
+    <div class="story" id="featStory"><div class="story-stick"><div class="story-stage"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="./video/shot_timeline_de.jpg" alt="" class="on" loading="eager"><img src="./video/shot_plans_de.jpg" alt="" loading="eager"><img src="./video/shot_chat_de.jpg" alt="" loading="lazy"><img src="./video/shot_alert_de.jpg" alt="" loading="lazy"><img src="./video/shot_week_de.jpg" alt="" loading="lazy"><img src="./video/shot_together_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div class="story-dots"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="story-steps"><article class="story-step on" id="fs0" data-i="0"><span class="num">01</span><div><h3>Pflicht und Training zusammen</h3><p>Feste Termine blau, Training grün, freie Fenster sichtbar.</p><ul><li>Uni, Schule, Schicht und Verein in einer Ansicht</li><li>Fahrtzeit und Pausen eingerechnet</li><li>Tag, Woche, Monat</li></ul></div></article><article class="story-step" id="fs1" data-i="1"><span class="num">02</span><div><h3>Jeden Plan einlesen oder verbinden</h3><p>PDF, Foto, Screenshot oder direkt aus WebUntis und anderen Schul- und Vereinssystemen.</p><ul><li>Vertretungs- und Stundenpläne aktualisieren sich von selbst</li><li>Vorschau: neu, verschoben, entfällt, Konflikt</li><li>Nichts wird ohne dein Okay übernommen</li></ul></div></article><article class="story-step" id="fs2" data-i="2"><span class="num">03</span><div><h3>Sag es, möbius trägt es ein</h3><p>„Zahnarzt Mittwoch 15 Uhr.“ Der Termin steht, das Training rückt, du siehst die Änderung.</p><ul><li>Tippen oder sprechen</li><li>Fragen: „Wann habe ich diese Woche frei?“</li><li>Jede Änderung mit einem Tipp rückgängig</li></ul></div></article><article class="story-step" id="fs3" data-i="3"><span class="num">04</span><div><h3>möbius meldet sich, bevor du es merkst</h3><p>Vorlesung fällt aus, Schicht dreht sich: Du bekommst den Vorschlag als Push.</p><ul><li>Hinweis mit Konsequenz und Lösung</li><li>Erinnerung vor jeder Einheit, auch offline</li><li>Konflikte, bevor sie passieren</li></ul></div></article><article class="story-step" id="fs4" data-i="4"><span class="num">05</span><div><h3>Training mit Verstand</h3><p>Kein harter Tag nach hart, der lange Lauf dort, wo Zeit ist, Ruhe nach Klausur oder Wettkampf.</p><ul><li>Regeln aus deinem Trainingsplan</li><li>Verschiebungen bleiben nachvollziehbar</li><li>Wochenziel im Blick</li></ul></div></article><article class="story-step" id="fs5" data-i="5"><span class="num">06</span><div><h3>Gemeinsam trainieren, ohne Account-Zwang</h3><p>Link schicken. Die andere Person sieht nur freie Zeiten und ihr findet sofort den gemeinsamen Slot.</p><ul><li>Kein Account für die andere Person</li><li>Nur freie Zeiten, nie Inhalte</li><li>Ein Tipp, in beiden Kalendern</li></ul></div></article></div></div>
   </div>
 </section>
 
@@ -297,48 +398,44 @@ footer a:hover{color:var(--ink)}
   </div>
 </section>
 
-<section id="installieren">
+<section id="plan">
   <div class="wrap">
     <div class="sec-head">
-      <span class="eyebrow" data-i18n="inst.eyebrow">Installieren</span>
-      <h2 data-i18n="inst.h2">In einer Minute auf dem Startbildschirm.</h2>
-      <p class="lead" data-i18n="inst.lead">möbius ist eine Web-App. Kein App Store, keine Wartezeit, läuft auch offline.</p>
+      <span class="eyebrow" data-i18n="plan.eyebrow">So geht's weiter</span>
+      <h2 data-i18n="plan.h2">Launch Ende Dezember. Du bist zuerst dran.</h2>
     </div>
-    <div class="tabs" role="tablist" id="instTabs"><button type="button" class="tab" role="tab" id="it0" aria-selected="true" aria-controls="ip0">iPhone</button><button type="button" class="tab" role="tab" id="it1" aria-selected="false" aria-controls="ip1">Android</button><button type="button" class="tab" role="tab" id="it2" aria-selected="false" aria-controls="ip2">Computer</button></div>
-    <div id="instPanels"><div class="ipanel on" role="tabpanel" id="ip0" aria-labelledby="it0"><ol><li><b>In Safari öffnen</b><span>komplexitaet.online/moebius eingeben.</span></li><li><b>Teilen antippen</b><span>Das Viereck mit dem Pfeil, unten in der Mitte.</span></li><li><b>„Zum Home-Bildschirm“</b><span>Dann oben rechts <kbd>Hinzufügen</kbd>.</span></li></ol></div><div class="ipanel" role="tabpanel" id="ip1" aria-labelledby="it1"><ol><li><b>In Chrome öffnen</b><span>komplexitaet.online/moebius eingeben.</span></li><li><b>„App installieren“</b><span>Chrome zeigt es unten an, sonst über die drei Punkte.</span></li><li><b>Benachrichtigungen erlauben</b><span>Nur so kommen Erinnerungen an.</span></li></ol></div><div class="ipanel" role="tabpanel" id="ip2" aria-labelledby="it2"><ol><li><b>In Chrome oder Edge öffnen</b><span>komplexitaet.online/moebius eingeben.</span></li><li><b>Installieren-Symbol klicken</b><span>Rechts in der Adresszeile.</span></li><li><b>Fertig</b><span>möbius öffnet sich als eigenes Fenster.</span></li></ol></div></div>
-    <div class="install-foot">
-      <span class="url">komplexitaet.online/moebius</span>
-      <a class="btn btn-dark" href="./moebius/" data-i18n="inst.btn">möbius öffnen</a>
-    </div>
+    <div class="road" id="road"><div class="now"><span class="when">Jetzt</span><h3>Warteliste offen</h3><p>Eintragen dauert zehn Sekunden. Wer dabei ist, bekommt Pro kostenlos und behält es.</p></div><div><span class="when">Ende Dezember</span><h3>Launch für die Warteliste</h3><p>Du bekommst deine Einladung per Mail und legst mit Kalender, Plan-Import und Erinnerungen los.</p></div><div><span class="when">Danach</span><h3>Schritt für Schritt mehr</h3><p>KI-Chat, Schnittstellen wie WebUntis und gemeinsames Training kommen nacheinander dazu. Du testest sie zuerst.</p></div></div>
   </div>
 </section>
 
-<section class="alt" id="preise">
+<section class="alt" id="warteliste">
   <div class="wrap">
+    <div class="pro-box" style="margin-bottom:56px">
+      <div>
+        <div class="big" data-i18n-html="pro.big">Pro kostenlos.<br><span>Für immer.</span></div>
+        <p data-i18n="pro.p">Wer sich jetzt einträgt, bekommt zum Start den vollen Pro-Zugang und behält ihn. Später kostet Pro im Abo.</p>
+      </div>
+      <ul id="proList"><li>Unbegrenzt Pläne und Schnittstellen</li><li>KI-Chat ohne Limit</li><li>Training passt sich automatisch an</li><li>Live-Erinnerungen per Push</li><li>Gemeinsame Zeiten mit Freunden</li><li>Export in Apple, Google, Outlook</li></ul>
+    </div>
     <div class="sec-head">
-      <span class="eyebrow" data-i18n="price.eyebrow">Preise</span>
-      <h2 data-i18n="price.h2">Kostenlos starten. Pro, wenn du mehr willst.</h2>
+      <span class="eyebrow" data-i18n="wait.eyebrow">Warteliste</span>
+      <h2 data-i18n="wait.h2">Trag dich ein.</h2>
+      <p class="lead" data-i18n="wait.lead">Du bekommst eine Mail, sobald möbius startet. Mehr nicht.</p>
     </div>
-    <div class="cycle" role="group" aria-label="Abrechnung">
-      <button type="button" data-cycle="month" aria-pressed="false" data-i18n="price.month">Monatlich</button>
-      <button type="button" data-cycle="year" aria-pressed="true"><span data-i18n="price.year">Jährlich</span> <span class="save" data-i18n="price.save">2 Monate gratis</span></button>
-    </div>
-    <div class="plans">
-      <article class="plan">
-        <div><div class="name">Standard</div><div class="for" data-i18n="price.std.for">Pflicht und Training auf einer Zeitleiste.</div></div>
-        <div><div class="price"><b>0 €</b><span data-i18n="price.forever">für immer</span></div></div>
-        <ul id="stdList"><li>Eine Zeitleiste mit freien Fenstern</li><li>1 Plan pro Woche einlesen</li><li>Änderungs-Vorschau</li><li>Erinnerungen und Hinweise</li><li>Wochenbilanz</li></ul>
-        <a class="btn btn-light" href="./moebius/" data-i18n="price.std.cta">Kostenlos starten</a>
-      </article>
-      <article class="plan pro">
-        <span class="tag" data-i18n="price.pro.tag">Beliebt</span>
-        <div><div class="name">Pro</div><div class="for" data-i18n="price.pro.for">Für Wochen, die sich jede Woche ändern.</div></div>
-        <div><div class="price"><b id="proPrice">3,33 €</b><span data-i18n="price.perMonth">pro Monat</span></div><div class="price-note" id="proNote">39,99 € im Jahr</div></div>
-        <ul id="proList"><li>Alles aus Standard</li><li>Unbegrenzt Pläne und Schnittstellen</li><li>KI-Chat ohne Limit</li><li>Training passt sich automatisch an</li><li>Gemeinsame Zeiten mit Freunden</li><li>Export in Apple, Google, Outlook</li></ul>
-        <a class="btn btn-primary" href="./moebius/pricing/" data-i18n="price.pro.cta">7 Tage kostenlos testen</a>
-      </article>
-    </div>
-    <p class="fine" data-i18n="price.fine">Preise inkl. MwSt., Abrechnung über Paddle. Jederzeit in der App kündbar.</p>
+    <form class="form" id="wlForm" novalidate>
+      <label><span data-i18n="form.name">Name (optional)</span><input type="text" name="name" autocomplete="name"></label>
+      <label><span data-i18n="form.email">E-Mail</span><input type="email" name="email" required autocomplete="email" placeholder="deine@mail.de" data-i18n-ph="form.emailPh"></label>
+      <label><span data-i18n="form.sit">Dein Alltag</span><select name="situation" id="wlSit"><option value="">Bitte wählen</option><option value="Schule oder Ausbildung">Schule oder Ausbildung</option><option value="Studium">Studium</option><option value="Schichtarbeit">Schichtarbeit</option><option value="Job">Job</option><option value="Etwas anderes">Etwas anderes</option></select></label>
+      <label><span data-i18n="form.sport">Dein Sport (optional)</span><input type="text" name="sport" placeholder="Laufen, Fußball, Kraft …" data-i18n-ph="form.sportPh"></label>
+      <label class="full"><span data-i18n="form.msg">Was soll möbius unbedingt können? (optional)</span><textarea name="message"></textarea></label>
+      <label class="check full"><input type="checkbox" name="consent" required><span data-i18n-html="form.consent">Ich möchte per E-Mail zum Start von möbius informiert werden. Abmelden jederzeit. <a href="./privacy/">Datenschutz</a></span></label>
+      <div class="actions">
+        <button class="btn btn-primary" type="submit" data-i18n="form.submit">Auf die Warteliste</button>
+        <span class="wl-note" data-i18n-html="form.note"><b>Pro kostenlos, für immer.</b></span>
+      </div>
+      <div class="status" id="wlStatus" role="status"></div>
+    </form>
+    <p class="contact" data-i18n-html="wait.contact">Fragen oder Ideen? Schreib uns direkt: <a href="mailto:contact@rehform.pro">contact@rehform.pro</a></p>
   </div>
 </section>
 
@@ -348,7 +445,7 @@ footer a:hover{color:var(--ink)}
       <span class="eyebrow" data-i18n="faq.eyebrow">Fragen</span>
       <h2 data-i18n="faq.h2">Kurz beantwortet.</h2>
     </div>
-    <div class="faq" id="faq"><details><summary>Welche Pläne kann möbius lesen?</summary><p>Wochenpläne mit Tagen und Uhrzeiten: Stunden-, Vertretungs-, Schicht- und Trainingspläne. Als PDF, Foto, Screenshot oder über eine Verbindung wie WebUntis.</p></details><details><summary>Wo liegen meine Daten?</summary><p>Auf deinem Gerät. Für Chat und Einlesen werden nur die nötigen Inhalte verarbeitet, nichts wird weitergegeben.</p></details><details><summary>Brauche ich ein Konto?</summary><p>Zum Ausprobieren nicht. Erst für Pro und für mehrere Geräte.</p></details><details><summary>Kann ich Pro kündigen?</summary><p>Jederzeit in der App. Danach läuft möbius als Standard weiter, deine Daten bleiben.</p></details></div>
+    <div class="faq" id="faq"><details><summary>Wann geht es los?</summary><p>Ende Dezember 2026. Wer auf der Warteliste steht, bekommt die Einladung per Mail, bevor die App öffentlich ist.</p></details><details><summary>Was kostet möbius?</summary><p>Der Kalender mit Pflicht und Training bleibt kostenlos. Pro kommt später als Abo. Wer sich jetzt einträgt, bekommt Pro kostenlos und behält es.</p></details><details><summary>Welche Pläne kann möbius lesen?</summary><p>Wochenpläne mit Tagen und Uhrzeiten: Stunden-, Vertretungs-, Schicht- und Trainingspläne. Als PDF, Foto, Screenshot oder über eine Verbindung wie WebUntis.</p></details><details><summary>Wo liegen meine Daten?</summary><p>Auf deinem Gerät. Für Chat und Einlesen werden nur die nötigen Inhalte verarbeitet, nichts wird weitergegeben. Für die Warteliste speichern wir nur deine E-Mail-Adresse und deine Angaben aus dem Formular.</p></details><details><summary>Brauche ich eine App aus dem Store?</summary><p>Nein. möbius ist eine Web-App für iPhone, Android und PC und lässt sich wie eine App auf den Startbildschirm legen.</p></details></div>
   </div>
 </section>
 
@@ -358,13 +455,14 @@ footer a:hover{color:var(--ink)}
       <svg class="bg" viewBox="0 0 100 56" aria-hidden="true"><path d="M50 28 C 36 4, 10 4, 10 28 C 10 52, 36 52, 50 28 C 64 4, 90 4, 90 28 C 90 52, 64 52, 50 28 Z" fill="none" stroke="#4fe3a3" stroke-width="7" stroke-linecap="round"/></svg>
       <div>
         <h2 data-i18n="cta.h2">Volle Woche? Trainier trotzdem.</h2>
-        <p data-i18n="cta.p">Plan reinwerfen, Zeit finden, loslegen.</p>
+        <p data-i18n="cta.p">Jetzt eintragen, Ende Dezember loslegen. Mit Pro, kostenlos.</p>
       </div>
-      <a class="btn btn-primary" href="./moebius/" data-i18n="cta.btn">Kostenlos starten</a>
+      <a class="btn btn-primary" href="#warteliste" data-i18n="cta.btn">Auf die Warteliste</a>
     </div>
   </div>
 </section>
 </main>
+<a class="sticky-cta btn btn-primary" id="stickyCta" href="#warteliste" data-i18n="nav.wait">Auf die Warteliste</a>
 
 <footer>
   <div class="wrap">

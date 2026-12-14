@@ -1,14 +1,15 @@
-/* komplexitaet.online start page: trilingual texts (DE · EN · IT), demo video, tabs, pricing toggle. Loaded with defer. */
+/* komplexitaet.online start page (waitlist): trilingual texts (DE · EN · IT), demo video, feature story, waitlist form. Loaded with defer. */
 const I18N = {
 de: {
- "nav.how":"So funktioniert's","nav.features":"Funktionen","nav.benefits":"Vorteile","nav.install":"Installieren","nav.pricing":"Preise","nav.open":"App öffnen",
- "hero.h1":"Pflicht und Training.<br><span>Ein Kalender.</span>",
- "hero.lead":"Stundenplan, Schicht oder Verein rein, Trainingsplan dazu. möbius findet die Zeit und passt dein Training an, wenn sich die Woche ändert.",
- "hero.cta1":"Kostenlos starten","hero.cta2":"App installieren","hero.m1":"Web-App, kein App Store","hero.m2":"iPhone, Android, PC",
+ "nav.features":"Funktionen","nav.benefits":"Vorteile","nav.plan":"Launch","nav.faq":"Fragen","nav.wait":"Auf die Warteliste",
+ "hero.badge":"Launch Ende Dezember 2026",
+ "hero.h1":"Alltag und Training.<br><span>möbius koordiniert beides.</span>",
+ "hero.lead":"möbius legt Stundenplan, Schicht und Training auf eine Zeitleiste und passt dein Training an, wenn sich die Woche ändert.",
+ "hero.cta1":"Auf die Warteliste",
+ "hero.note":"<b>Pro kostenlos, für immer</b> für alle auf der Warteliste. Kein Spam, nur die Einladung zum Start.",
+ "hero.m1":"Web-App, kein App Store","hero.m2":"iPhone, Android, PC",
  "demo.pause":"Pause","demo.play":"Abspielen","demo.restart":"Von vorn",
- "trio":[["Pläne einlesen","PDF, Foto, WebUntis"],["KI-Chat","Trägt ein und verschiebt"],["Live-Erinnerungen","Push, bevor es kracht"]],
- "how.eyebrow":"So funktioniert's","how.h2":"Drei Schritte. Den Rest macht möbius.",
- "steps":[["Pläne reinwerfen","Stundenplan, Schichtplan, Trainingsplan. Als PDF, Foto oder direkt verbunden."],["Änderungen bestätigen","Du siehst, was neu ist und wo es kracht. Ein Tipp, übernommen."],["Trainieren, wenn Zeit ist","Fällt etwas aus, rückt dein Training. möbius sagt dir wohin."]],
+ "trio":[["Pro kostenlos, für immer","Für alle, die sich vor dem Start eintragen"],["KI-Funktionen zuerst","Chat, Plan-Import und Live-Erinnerungen"],["Du bestimmst mit","Dein Feedback fließt direkt in die App"]],
  "feat.eyebrow":"Funktionen","feat.h2":"Was dein Kalender nicht kann.",
  "features":[
   {tab:"Eine Zeitleiste",h:"Pflicht und Training zusammen",p:"Feste Termine blau, Training grün, freie Fenster sichtbar.",li:["Uni, Schule, Schicht und Verein in einer Ansicht","Fahrtzeit und Pausen eingerechnet","Tag, Woche, Monat"]},
@@ -20,32 +21,34 @@ de: {
  "ben.eyebrow":"Vorteile","ben.h2":"Weniger planen. Mehr trainieren.",
  "benefits":[["Nichts abtippen","Pläne kommen als Datei, Foto oder Verbindung."],["Keine Änderung verpassen","Neue Planversion? Nur das Neue wird gezeigt."],["Training fällt nicht aus","Es rückt dorthin, wo es sportlich passt."],["Alles bleibt bei dir","Daten auf deinem Gerät. Geteilt wird nur, was du willst."]],
  "audience":["Schule","Studium","Schichtarbeit","Vereinssport","Laufen, Rad, Triathlon","Kraft und Fitness"],
- "inst.eyebrow":"Installieren","inst.h2":"In einer Minute auf dem Startbildschirm.","inst.lead":"möbius ist eine Web-App. Kein App Store, keine Wartezeit, läuft auch offline.","inst.btn":"möbius öffnen",
- "install":[
-  {tab:"iPhone",steps:[["In Safari öffnen","komplexitaet.online/moebius eingeben."],["Teilen antippen","Das Viereck mit dem Pfeil, unten in der Mitte."],["„Zum Home-Bildschirm“","Dann oben rechts <kbd>Hinzufügen</kbd>."]]},
-  {tab:"Android",steps:[["In Chrome öffnen","komplexitaet.online/moebius eingeben."],["„App installieren“","Chrome zeigt es unten an, sonst über die drei Punkte."],["Benachrichtigungen erlauben","Nur so kommen Erinnerungen an."]]},
-  {tab:"Computer",steps:[["In Chrome oder Edge öffnen","komplexitaet.online/moebius eingeben."],["Installieren-Symbol klicken","Rechts in der Adresszeile."],["Fertig","möbius öffnet sich als eigenes Fenster."]]}],
- "price.eyebrow":"Preise","price.h2":"Kostenlos starten. Pro, wenn du mehr willst.",
- "price.month":"Monatlich","price.year":"Jährlich","price.save":"2 Monate gratis","price.forever":"für immer","price.perMonth":"pro Monat",
- "price.std.for":"Pflicht und Training auf einer Zeitleiste.","price.std.cta":"Kostenlos starten",
- "price.std":["Eine Zeitleiste mit freien Fenstern","1 Plan pro Woche einlesen","Änderungs-Vorschau","Erinnerungen und Hinweise","Wochenbilanz"],
- "price.pro.tag":"Beliebt","price.pro.for":"Für Wochen, die sich jede Woche ändern.","price.pro.noteYear":"39,99 € im Jahr","price.pro.noteMonth":"monatlich kündbar","price.pro.cta":"7 Tage kostenlos testen",
- "price.pro":["Alles aus Standard","Unbegrenzt Pläne und Schnittstellen","KI-Chat ohne Limit","Training passt sich automatisch an","Gemeinsame Zeiten mit Freunden","Export in Apple, Google, Outlook"],
- "price.fine":"Preise inkl. MwSt., Abrechnung über Paddle. Jederzeit in der App kündbar.",
+ "plan.eyebrow":"So geht's weiter","plan.h2":"Launch Ende Dezember. Du bist zuerst dran.",
+ "road":[["Jetzt","Warteliste offen","Eintragen dauert zehn Sekunden. Wer dabei ist, bekommt Pro kostenlos und behält es."],["Ende Dezember","Launch für die Warteliste","Du bekommst deine Einladung per Mail und legst mit Kalender, Plan-Import und Erinnerungen los."],["Danach","Schritt für Schritt mehr","KI-Chat, Schnittstellen wie WebUntis und gemeinsames Training kommen nacheinander dazu. Du testest sie zuerst."]],
+ "pro.big":"Pro kostenlos.<br><span>Für immer.</span>",
+ "pro.p":"Wer sich jetzt einträgt, bekommt zum Start den vollen Pro-Zugang und behält ihn. Später kostet Pro im Abo.",
+ "pro.list":["Unbegrenzt Pläne und Schnittstellen","KI-Chat ohne Limit","Training passt sich automatisch an","Live-Erinnerungen per Push","Gemeinsame Zeiten mit Freunden","Export in Apple, Google, Outlook"],
+ "wait.eyebrow":"Warteliste","wait.h2":"Trag dich ein.","wait.lead":"Du bekommst eine Mail, sobald möbius startet. Mehr nicht.",
+ "wait.contact":"Fragen oder Ideen? Schreib uns direkt: <a href=\"mailto:contact@rehform.pro\">contact@rehform.pro</a>",
+ "form.name":"Name (optional)","form.email":"E-Mail","form.emailPh":"deine@mail.de","form.sit":"Dein Alltag","form.sport":"Dein Sport (optional)","form.sportPh":"Laufen, Fußball, Kraft …","form.msg":"Was soll möbius unbedingt können? (optional)",
+ "form.sits":["Bitte wählen","Schule oder Ausbildung","Studium","Schichtarbeit","Job","Etwas anderes"],
+ "form.consent":"Ich möchte per E-Mail zum Start von möbius informiert werden. Abmelden jederzeit. <a href=\"https://komplexitaet.online/privacy/\">Datenschutz</a>",
+ "form.submit":"Auf die Warteliste","form.note":"<b>Pro kostenlos, für immer.</b>",
+ "form.ok":"Danke! Du stehst auf der Liste. Wir melden uns zum Start.","form.mail":"Dein Mail-Programm öffnet sich mit der Anmeldung. Einfach abschicken. Falls nichts passiert: Mail an contact@rehform.pro mit Betreff „Warteliste“.","form.err":"Bitte gib eine gültige E-Mail-Adresse an und setz das Häkchen.",
  "faq.eyebrow":"Fragen","faq.h2":"Kurz beantwortet.",
- "faq":[["Welche Pläne kann möbius lesen?","Wochenpläne mit Tagen und Uhrzeiten: Stunden-, Vertretungs-, Schicht- und Trainingspläne. Als PDF, Foto, Screenshot oder über eine Verbindung wie WebUntis."],["Wo liegen meine Daten?","Auf deinem Gerät. Für Chat und Einlesen werden nur die nötigen Inhalte verarbeitet, nichts wird weitergegeben."],["Brauche ich ein Konto?","Zum Ausprobieren nicht. Erst für Pro und für mehrere Geräte."],["Kann ich Pro kündigen?","Jederzeit in der App. Danach läuft möbius als Standard weiter, deine Daten bleiben."]],
- "cta.h2":"Volle Woche? Trainier trotzdem.","cta.p":"Plan reinwerfen, Zeit finden, loslegen.","cta.btn":"Kostenlos starten",
- "foot.claim":"Training, das sich deinem Leben anpasst.","foot.terms":"AGB","foot.privacy":"Datenschutz","foot.refund":"Rückerstattung"
+ "faq":[["Wann geht es los?","Ende Dezember 2026. Wer auf der Warteliste steht, bekommt die Einladung per Mail, bevor die App öffentlich ist."],["Was kostet möbius?","Der Kalender mit Pflicht und Training bleibt kostenlos. Pro kommt später als Abo. Wer sich jetzt einträgt, bekommt Pro kostenlos und behält es."],["Welche Pläne kann möbius lesen?","Wochenpläne mit Tagen und Uhrzeiten: Stunden-, Vertretungs-, Schicht- und Trainingspläne. Als PDF, Foto, Screenshot oder über eine Verbindung wie WebUntis."],["Wo liegen meine Daten?","Auf deinem Gerät. Für Chat und Einlesen werden nur die nötigen Inhalte verarbeitet, nichts wird weitergegeben. Für die Warteliste speichern wir nur deine E-Mail-Adresse und deine Angaben aus dem Formular."],["Brauche ich eine App aus dem Store?","Nein. möbius ist eine Web-App für iPhone, Android und PC und lässt sich wie eine App auf den Startbildschirm legen."]],
+ "cta.h2":"Volle Woche? Trainier trotzdem.","cta.p":"Jetzt eintragen, Ende Dezember loslegen. Mit Pro, kostenlos.","cta.btn":"Auf die Warteliste",
+ "foot.claim":"Training, das sich deinem Leben anpasst.","foot.terms":"AGB","foot.privacy":"Datenschutz","foot.refund":"Rückerstattung",
+ "mail.subject":"Warteliste möbius","mail.body":"Hallo,\n\nbitte setzt mich auf die Warteliste für möbius.\n"
 },
 en: {
- "nav.how":"How it works","nav.features":"Features","nav.benefits":"Benefits","nav.install":"Install","nav.pricing":"Pricing","nav.open":"Open app",
- "hero.h1":"Duties and training.<br><span>One calendar.</span>",
- "hero.lead":"Drop in your timetable, shifts or club schedule, add your training plan. möbius finds the time and adapts your training when the week changes.",
- "hero.cta1":"Start for free","hero.cta2":"Install the app","hero.m1":"Web app, no app store","hero.m2":"iPhone, Android, desktop",
+ "nav.features":"Features","nav.benefits":"Benefits","nav.plan":"Launch","nav.faq":"Questions","nav.wait":"Join the waitlist",
+ "hero.badge":"Launching end of December 2026",
+ "hero.h1":"Everyday life and training.<br><span>möbius coordinates both.</span>",
+ "hero.lead":"möbius puts timetable, shifts and training on one timeline and adapts your training when the week changes.",
+ "hero.cta1":"Join the waitlist",
+ "hero.note":"<b>Pro free, forever</b> for everyone on the waitlist. No spam, just your invitation at launch.",
+ "hero.m1":"Web app, no app store","hero.m2":"iPhone, Android, desktop",
  "demo.pause":"Pause","demo.play":"Play","demo.restart":"Restart",
- "trio":[["Import plans","PDF, photo, WebUntis"],["AI chat","Adds and moves events"],["Live alerts","Push before it clashes"]],
- "how.eyebrow":"How it works","how.h2":"Three steps. möbius does the rest.",
- "steps":[["Drop in your plans","Timetable, shift plan, training plan. As PDF, photo or connected directly."],["Confirm the changes","You see what is new and where it clashes. One tap, added."],["Train when there is time","If something is cancelled, your training moves. möbius tells you where."]],
+ "trio":[["Pro free, forever","For everyone who signs up before launch"],["AI features first","Chat, plan import and live alerts"],["You have a say","Your feedback goes straight into the app"]],
  "feat.eyebrow":"Features","feat.h2":"What your calendar can't do.",
  "features":[
   {tab:"One timeline",h:"Duties and training together",p:"Fixed events in blue, training in green, free windows visible.",li:["Uni, school, shifts and club in one view","Travel time and breaks included","Day, week, month"]},
@@ -57,32 +60,34 @@ en: {
  "ben.eyebrow":"Benefits","ben.h2":"Plan less. Train more.",
  "benefits":[["Type nothing","Plans arrive as file, photo or connection."],["Miss no change","New plan version? Only what's new is shown."],["Training doesn't drop","It moves to where it fits athletically."],["Everything stays with you","Data on your device. Share only what you want."]],
  "audience":["School","University","Shift work","Club sports","Running, cycling, triathlon","Strength and fitness"],
- "inst.eyebrow":"Install","inst.h2":"On your home screen in a minute.","inst.lead":"möbius is a web app. No app store, no waiting, works offline.","inst.btn":"Open möbius",
- "install":[
-  {tab:"iPhone",steps:[["Open in Safari","Type komplexitaet.online/moebius."],["Tap Share","The square with the arrow, bottom centre."],["“Add to Home Screen”","Then <kbd>Add</kbd> top right."]]},
-  {tab:"Android",steps:[["Open in Chrome","Type komplexitaet.online/moebius."],["“Install app”","Chrome shows it at the bottom, or use the three dots."],["Allow notifications","Only then can reminders reach you."]]},
-  {tab:"Desktop",steps:[["Open in Chrome or Edge","Type komplexitaet.online/moebius."],["Click the install icon","On the right of the address bar."],["Done","möbius opens in its own window."]]}],
- "price.eyebrow":"Pricing","price.h2":"Start for free. Go Pro when you want more.",
- "price.month":"Monthly","price.year":"Yearly","price.save":"2 months free","price.forever":"forever","price.perMonth":"per month",
- "price.std.for":"Duties and training on one timeline.","price.std.cta":"Start for free",
- "price.std":["One timeline with free windows","Import 1 plan per week","Change preview","Reminders and alerts","Weekly recap"],
- "price.pro.tag":"Popular","price.pro.for":"For weeks that change every week.","price.pro.noteYear":"€39.99 per year","price.pro.noteMonth":"cancel monthly","price.pro.cta":"Try 7 days free",
- "price.pro":["Everything in Standard","Unlimited plans and integrations","AI chat without limits","Training adapts automatically","Shared time with friends","Export to Apple, Google, Outlook"],
- "price.fine":"Prices include VAT, billed through Paddle. Cancel anytime in the app.",
+ "plan.eyebrow":"What's next","plan.h2":"Launching end of December. You go first.",
+ "road":[["Now","Waitlist open","Signing up takes ten seconds. Everyone on it gets Pro for free and keeps it."],["End of December","Launch for the waitlist","You get your invitation by email and start with calendar, plan import and reminders."],["After that","More, step by step","AI chat, integrations like WebUntis and training together follow one after another. You test them first."]],
+ "pro.big":"Pro for free.<br><span>Forever.</span>",
+ "pro.p":"Sign up now and you get full Pro access at launch and keep it. Later, Pro will be a subscription.",
+ "pro.list":["Unlimited plans and integrations","AI chat without limits","Training adapts automatically","Live alerts via push","Shared time with friends","Export to Apple, Google, Outlook"],
+ "wait.eyebrow":"Waitlist","wait.h2":"Sign up.","wait.lead":"You get one email when möbius launches. That's it.",
+ "wait.contact":"Questions or ideas? Write to us directly: <a href=\"mailto:contact@rehform.pro\">contact@rehform.pro</a>",
+ "form.name":"Name (optional)","form.email":"Email","form.emailPh":"you@mail.com","form.sit":"Your everyday life","form.sport":"Your sport (optional)","form.sportPh":"Running, football, strength …","form.msg":"What must möbius be able to do? (optional)",
+ "form.sits":["Please choose","School or apprenticeship","University","Shift work","Job","Something else"],
+ "form.consent":"I want to be informed by email when möbius launches. Unsubscribe anytime. <a href=\"https://komplexitaet.online/privacy/\">Privacy</a>",
+ "form.submit":"Join the waitlist","form.note":"<b>Pro free, forever.</b>",
+ "form.ok":"Thanks! You're on the list. We'll be in touch at launch.","form.mail":"Your mail app opens with the sign-up. Just send it. If nothing happens: email contact@rehform.pro with the subject “Waitlist”.","form.err":"Please enter a valid email address and tick the box.",
  "faq.eyebrow":"Questions","faq.h2":"Short answers.",
- "faq":[["Which plans can möbius read?","Weekly plans with days and times: timetables, substitution, shift and training plans. As PDF, photo, screenshot or via a connection like WebUntis."],["Where is my data?","On your device. For chat and import only the necessary content is processed, nothing is passed on."],["Do I need an account?","Not to try it. Only for Pro and for several devices."],["Can I cancel Pro?","Anytime in the app. möbius then continues as Standard, your data stays."]],
- "cta.h2":"Packed week? Train anyway.","cta.p":"Drop in your plan, find the time, go.","cta.btn":"Start for free",
- "foot.claim":"Training that fits your life.","foot.terms":"Terms","foot.privacy":"Privacy","foot.refund":"Refunds"
+ "faq":[["When does it start?","End of December 2026. Everyone on the waitlist gets the invitation by email before the app is public."],["What does möbius cost?","The calendar with duties and training stays free. Pro will come later as a subscription. Sign up now and you get Pro for free and keep it."],["Which plans can möbius read?","Weekly plans with days and times: timetables, substitution, shift and training plans. As PDF, photo, screenshot or via a connection like WebUntis."],["Where is my data?","On your device. For chat and import only the necessary content is processed, nothing is passed on. For the waitlist we store only your email address and what you enter in the form."],["Do I need an app from the store?","No. möbius is a web app for iPhone, Android and desktop and can be added to your home screen like an app."]],
+ "cta.h2":"Packed week? Train anyway.","cta.p":"Sign up now, start end of December. With Pro, for free.","cta.btn":"Join the waitlist",
+ "foot.claim":"Training that fits your life.","foot.terms":"Terms","foot.privacy":"Privacy","foot.refund":"Refunds",
+ "mail.subject":"möbius waitlist","mail.body":"Hello,\n\nplease add me to the möbius waitlist.\n"
 },
 it: {
- "nav.how":"Come funziona","nav.features":"Funzioni","nav.benefits":"Vantaggi","nav.install":"Installare","nav.pricing":"Prezzi","nav.open":"Apri l’app",
- "hero.h1":"Impegni e allenamento.<br><span>Un solo calendario.</span>",
- "hero.lead":"Orario, turni o squadra dentro, piano di allenamento aggiunto. möbius trova il tempo e adatta l’allenamento quando la settimana cambia.",
- "hero.cta1":"Inizia gratis","hero.cta2":"Installa l’app","hero.m1":"Web app, niente app store","hero.m2":"iPhone, Android, computer",
+ "nav.features":"Funzioni","nav.benefits":"Vantaggi","nav.plan":"Lancio","nav.faq":"Domande","nav.wait":"In lista d’attesa",
+ "hero.badge":"Lancio a fine dicembre 2026",
+ "hero.h1":"Vita quotidiana e allenamento.<br><span>möbius coordina entrambi.</span>",
+ "hero.lead":"möbius mette orario, turni e allenamento su una sola linea del tempo e adatta l’allenamento quando la settimana cambia.",
+ "hero.cta1":"In lista d’attesa",
+ "hero.note":"<b>Pro gratis, per sempre</b> per chi è in lista d’attesa. Niente spam, solo l’invito al lancio.",
+ "hero.m1":"Web app, niente app store","hero.m2":"iPhone, Android, computer",
  "demo.pause":"Pausa","demo.play":"Riproduci","demo.restart":"Dall’inizio",
- "trio":[["Importa i piani","PDF, foto, WebUntis"],["Chat IA","Inserisce e sposta"],["Avvisi live","Push prima del conflitto"]],
- "how.eyebrow":"Come funziona","how.h2":"Tre passi. Al resto pensa möbius.",
- "steps":[["Inserisci i piani","Orario, turni, piano di allenamento. Come PDF, foto o collegati direttamente."],["Conferma le modifiche","Vedi cosa è nuovo e dove si scontra. Un tocco, fatto."],["Allenati quando c’è tempo","Se salta qualcosa, l’allenamento si sposta. möbius ti dice dove."]],
+ "trio":[["Pro gratis, per sempre","Per chi si iscrive prima del lancio"],["Funzioni IA per primi","Chat, importazione piani e avvisi live"],["Decidi anche tu","Il tuo feedback entra direttamente nell’app"]],
  "feat.eyebrow":"Funzioni","feat.h2":"Quello che il tuo calendario non sa fare.",
  "features":[
   {tab:"Una linea del tempo",h:"Impegni e allenamento insieme",p:"Impegni fissi in blu, allenamento in verde, spazi liberi visibili.",li:["Università, scuola, turni e squadra in una vista","Spostamenti e pause inclusi","Giorno, settimana, mese"]},
@@ -94,24 +99,30 @@ it: {
  "ben.eyebrow":"Vantaggi","ben.h2":"Meno pianificare. Più allenarsi.",
  "benefits":[["Non scrivi nulla","I piani arrivano come file, foto o collegamento."],["Nessuna modifica persa","Nuova versione del piano? Vedi solo le novità."],["L’allenamento non salta","Si sposta dove ha senso dal punto di vista sportivo."],["Tutto resta con te","Dati sul tuo dispositivo. Condividi solo ciò che vuoi."]],
  "audience":["Scuola","Università","Turni","Sport di squadra","Corsa, bici, triathlon","Forza e fitness"],
- "inst.eyebrow":"Installare","inst.h2":"In un minuto sulla schermata Home.","inst.lead":"möbius è una web app. Niente app store, nessuna attesa, funziona anche offline.","inst.btn":"Apri möbius",
- "install":[
-  {tab:"iPhone",steps:[["Apri in Safari","Digita komplexitaet.online/moebius."],["Tocca Condividi","Il quadrato con la freccia, in basso al centro."],["«Aggiungi alla schermata Home»","Poi <kbd>Aggiungi</kbd> in alto a destra."]]},
-  {tab:"Android",steps:[["Apri in Chrome","Digita komplexitaet.online/moebius."],["«Installa app»","Chrome lo mostra in basso, oppure dai tre puntini."],["Consenti le notifiche","Solo così arrivano i promemoria."]]},
-  {tab:"Computer",steps:[["Apri in Chrome o Edge","Digita komplexitaet.online/moebius."],["Clicca l’icona di installazione","A destra nella barra degli indirizzi."],["Fatto","möbius si apre in una finestra propria."]]}],
- "price.eyebrow":"Prezzi","price.h2":"Inizia gratis. Pro quando vuoi di più.",
- "price.month":"Mensile","price.year":"Annuale","price.save":"2 mesi gratis","price.forever":"per sempre","price.perMonth":"al mese",
- "price.std.for":"Impegni e allenamento su una linea del tempo.","price.std.cta":"Inizia gratis",
- "price.std":["Una linea del tempo con spazi liberi","Importa 1 piano a settimana","Anteprima delle modifiche","Promemoria e avvisi","Bilancio settimanale"],
- "price.pro.tag":"Più scelto","price.pro.for":"Per settimane che cambiano ogni settimana.","price.pro.noteYear":"39,99 € all’anno","price.pro.noteMonth":"disdetta mensile","price.pro.cta":"Prova 7 giorni gratis",
- "price.pro":["Tutto di Standard","Piani e collegamenti illimitati","Chat IA senza limiti","L’allenamento si adatta da solo","Orari in comune con gli amici","Esporta in Apple, Google, Outlook"],
- "price.fine":"Prezzi IVA inclusa, pagamento tramite Paddle. Disdetta in qualsiasi momento nell’app.",
+ "plan.eyebrow":"Cosa succede ora","plan.h2":"Lancio a fine dicembre. Tu sei il primo.",
+ "road":[["Adesso","Lista d’attesa aperta","Iscriversi richiede dieci secondi. Chi c’è riceve Pro gratis e lo tiene."],["Fine dicembre","Lancio per la lista d’attesa","Ricevi l’invito via mail e parti con calendario, importazione piani e promemoria."],["Poi","Di più, passo dopo passo","Chat IA, collegamenti come WebUntis e allenamento insieme arrivano uno dopo l’altro. Tu li provi per primo."]],
+ "pro.big":"Pro gratis.<br><span>Per sempre.</span>",
+ "pro.p":"Chi si iscrive ora riceve al lancio l’accesso Pro completo e lo tiene. In seguito Pro sarà in abbonamento.",
+ "pro.list":["Piani e collegamenti illimitati","Chat IA senza limiti","L’allenamento si adatta da solo","Avvisi live via push","Orari in comune con gli amici","Esporta in Apple, Google, Outlook"],
+ "wait.eyebrow":"Lista d’attesa","wait.h2":"Iscriviti.","wait.lead":"Ricevi una mail quando möbius parte. Nient’altro.",
+ "wait.contact":"Domande o idee? Scrivici direttamente: <a href=\"mailto:contact@rehform.pro\">contact@rehform.pro</a>",
+ "form.name":"Nome (facoltativo)","form.email":"E-mail","form.emailPh":"tu@mail.it","form.sit":"La tua giornata","form.sport":"Il tuo sport (facoltativo)","form.sportPh":"Corsa, calcio, forza …","form.msg":"Cosa deve saper fare möbius? (facoltativo)",
+ "form.sits":["Scegli","Scuola o apprendistato","Università","Turni","Lavoro","Altro"],
+ "form.consent":"Voglio essere informato via e-mail al lancio di möbius. Disiscrizione in qualsiasi momento. <a href=\"https://komplexitaet.online/privacy/\">Privacy</a>",
+ "form.submit":"In lista d’attesa","form.note":"<b>Pro gratis, per sempre.</b>",
+ "form.ok":"Grazie! Sei in lista. Ci sentiamo al lancio.","form.mail":"Si apre il tuo programma di posta con l’iscrizione. Basta inviare. Se non succede nulla: mail a contact@rehform.pro con oggetto «Lista d’attesa».","form.err":"Inserisci un indirizzo e-mail valido e spunta la casella.",
  "faq.eyebrow":"Domande","faq.h2":"Risposte brevi.",
- "faq":[["Quali piani può leggere möbius?","Piani settimanali con giorni e orari: orari, supplenze, turni e piani di allenamento. Come PDF, foto, screenshot o tramite un collegamento come WebUntis."],["Dove stanno i miei dati?","Sul tuo dispositivo. Per chat e importazione vengono elaborati solo i contenuti necessari, nulla viene ceduto."],["Serve un account?","Per provare no. Solo per Pro e per più dispositivi."],["Posso disdire Pro?","In qualsiasi momento nell’app. möbius continua come Standard, i tuoi dati restano."]],
- "cta.h2":"Settimana piena? Allenati lo stesso.","cta.p":"Inserisci il piano, trova il tempo, vai.","cta.btn":"Inizia gratis",
- "foot.claim":"L’allenamento che si adatta alla tua vita.","foot.terms":"Termini","foot.privacy":"Privacy","foot.refund":"Rimborsi"
+ "faq":[["Quando si parte?","A fine dicembre 2026. Chi è in lista d’attesa riceve l’invito via mail prima che l’app sia pubblica."],["Quanto costa möbius?","Il calendario con impegni e allenamento resta gratuito. Pro arriverà più avanti in abbonamento. Chi si iscrive ora riceve Pro gratis e lo tiene."],["Quali piani può leggere möbius?","Piani settimanali con giorni e orari: orari, supplenze, turni e piani di allenamento. Come PDF, foto, screenshot o tramite un collegamento come WebUntis."],["Dove stanno i miei dati?","Sul tuo dispositivo. Per chat e importazione vengono elaborati solo i contenuti necessari, nulla viene ceduto. Per la lista d’attesa salviamo solo la tua e-mail e i dati del modulo."],["Serve un’app dallo store?","No. möbius è una web app per iPhone, Android e computer e si aggiunge alla schermata Home come un’app."]],
+ "cta.h2":"Settimana piena? Allenati lo stesso.","cta.p":"Iscriviti ora, parti a fine dicembre. Con Pro, gratis.","cta.btn":"In lista d’attesa",
+ "foot.claim":"L’allenamento che si adatta alla tua vita.","foot.terms":"Termini","foot.privacy":"Privacy","foot.refund":"Rimborsi",
+ "mail.subject":"Lista d’attesa möbius","mail.body":"Ciao,\n\nper favore aggiungetemi alla lista d’attesa di möbius.\n"
 }
 };
+
+/* Warteliste: Ziel für die Anmeldungen. Leer = Anmeldung geht als E-Mail an contact@rehform.pro.
+   Später hier die Adresse eines Formular-Dienstes oder eigenen Endpunkts eintragen (POST, JSON). */
+const WAITLIST_ENDPOINT = "";
+const WAITLIST_MAIL = "contact@rehform.pro";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -121,54 +132,133 @@ if (!I18N[lang]) lang = "de";
 const t = k => { const v = I18N[lang][k]; if (v !== undefined) return v; const d = I18N.de[k]; return d !== undefined ? d : k; };
 
 const ICONS = [
- `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/></svg>`,
+ `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>`,
  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>`,
- `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>`
+ `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>`
 ];
-/* Standbilder aus der Demo für die Funktions-Reiter */
 const SHOTS = ["timeline","plans","chat","alert","week","together"];
 const phoneHTML = (inner, cls="") => `<div class="phone ${cls}"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr">${inner}</div><div class="isl"></div><div class="glass"></div></div>`;
-
-let featIdx = 0, instIdx = 0, cycle = "year";
-const PRICE = { month:{amount:"4,99 €"}, year:{amount:"3,33 €"} };  /* Preise hier anpassen */
+let featIdx = 0;
 
 function render(){
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-i18n]").forEach(el => { const v=t(el.dataset.i18n); if (typeof v==="string") el.textContent=v; });
   document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML=t(el.dataset.i18nHtml); });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder=t(el.dataset.i18nPh); });
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang===lang)));
 
   $("#trio").innerHTML = t("trio").map((x,i)=>`<div><span class="ico">${ICONS[i]}</span><span><b>${esc(x[0])}</b><small>${esc(x[1])}</small></span></div>`).join("");
-  $("#steps").innerHTML = t("steps").map(s=>`<article class="step"><h3>${esc(s[0])}</h3><p>${esc(s[1])}</p></article>`).join("");
 
   const F = t("features");
-  $("#featTabs").innerHTML = F.map((f,i)=>`<button type="button" class="tab" role="tab" id="ft${i}" aria-selected="${i===featIdx}" aria-controls="fp${i}">${esc(f.tab)}</button>`).join("");
-  $("#featPanels").innerHTML = F.map((f,i)=>`<div class="panel${i===featIdx?" on":""}" role="tabpanel" id="fp${i}" aria-labelledby="ft${i}">${phoneHTML(`<img src="video/shot_${SHOTS[i]}_${lang}.jpg" alt="" loading="lazy">`,"sm")}<div><h3>${esc(f.h)}</h3><p>${esc(f.p)}</p><ul>${f.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>`).join("");
-  $("#featTabs").querySelectorAll(".tab").forEach((b,i)=> b.addEventListener("click", ()=>{ featIdx=i; render(); }));
+  $("#featTabs").innerHTML = F.map((f,i)=>`<button type="button" class="tab" id="ft${i}" aria-selected="${i===featIdx}" aria-controls="fs${i}">${esc(f.tab)}</button>`).join("");
+  $("#featStory").innerHTML = `<div class="story-stick"><div class="story-stage">${phoneHTML(F.map((f,i)=>`<img src="./video/shot_${SHOTS[i]}_${lang}.jpg" alt="" class="${i===featIdx?"on":""}" loading="${i<2?"eager":"lazy"}">`).join(""),"sm")}<div class="story-dots">${F.map((f,i)=>`<i class="${i===featIdx?"on":""}"></i>`).join("")}</div></div></div><div class="story-steps">${F.map((f,i)=>`<article class="story-step${i===featIdx?" on":""}" id="fs${i}" data-i="${i}"><span class="num">0${i+1}</span><div><h3>${esc(f.h)}</h3><p>${esc(f.p)}</p><ul>${f.li.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></article>`).join("")}</div>`;
+  $("#featTabs").querySelectorAll(".tab").forEach((b,i)=> b.addEventListener("click", ()=> setFeat(i,true)));
+  $("#featStory").querySelectorAll(".story-step").forEach((el,i)=> el.addEventListener("click", ()=>{ if (i!==featIdx) setFeat(i,true); }));
 
   $("#benefits").innerHTML = t("benefits").map(b=>`<article class="benefit"><h3>${esc(b[0])}</h3><p>${esc(b[1])}</p></article>`).join("");
   $("#audience").innerHTML = t("audience").map(a=>`<span>${esc(a)}</span>`).join("");
-
-  const I = t("install");
-  $("#instTabs").innerHTML = I.map((x,i)=>`<button type="button" class="tab" role="tab" id="it${i}" aria-selected="${i===instIdx}" aria-controls="ip${i}">${esc(x.tab)}</button>`).join("");
-  $("#instPanels").innerHTML = I.map((x,i)=>`<div class="ipanel${i===instIdx?" on":""}" role="tabpanel" id="ip${i}" aria-labelledby="it${i}"><ol>${x.steps.map(s=>`<li><b>${esc(s[0])}</b><span>${s[1]}</span></li>`).join("")}</ol></div>`).join("");
-  $("#instTabs").querySelectorAll(".tab").forEach((b,i)=> b.addEventListener("click", ()=>{ instIdx=i; render(); }));
-
-  $("#stdList").innerHTML = t("price.std").map(x=>`<li>${esc(x)}</li>`).join("");
-  $("#proList").innerHTML = t("price.pro").map(x=>`<li>${esc(x)}</li>`).join("");
-  renderPrice();
+  $("#road").innerHTML = t("road").map((r,i)=>`<div class="${i===0?"now":""}"><span class="when">${esc(r[0])}</span><h3>${esc(r[1])}</h3><p>${esc(r[2])}</p></div>`).join("");
+  $("#proList").innerHTML = t("pro.list").map(x=>`<li>${esc(x)}</li>`).join("");
+  const sel=$("#wlSit"); const cur=sel.value; sel.innerHTML = t("form.sits").map((x,i)=>`<option value="${i===0?"":esc(x)}">${esc(x)}</option>`).join(""); sel.value=cur;
   $("#faq").innerHTML = t("faq").map(q=>`<details><summary>${esc(q[0])}</summary><p>${esc(q[1])}</p></details>`).join("");
 
-  const v=$("#demo"), src=$("#demoSrc"); const want=`video/demo_${lang}.mp4`;
-  if (!src.getAttribute("src").endsWith(want)) { const playing=!v.paused; src.setAttribute("src",want); v.poster=`video/poster_${lang}.jpg`; v.load(); if (playing) v.play().catch(()=>{}); }
+  const v=$("#demo"), src=$("#demoSrc"); const want=`./video/demo_${lang}.mp4`;
+  if (!src.getAttribute("src").endsWith(want)) { const playing=!v.paused; src.setAttribute("src",want); v.poster=`./video/poster_${lang}.jpg`; v.load(); if (playing) v.play().catch(()=>{}); }
+  setupReveal(); if (typeof onScroll==="function") { setTabsH(); onScroll(); }
 }
-function renderPrice(){
-  document.querySelectorAll(".cycle button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cycle===cycle)));
-  $("#proPrice").textContent = PRICE[cycle].amount;
-  $("#proNote").textContent = cycle==="year" ? t("price.pro.noteYear") : t("price.pro.noteMonth");
-}
-document.querySelectorAll(".cycle button").forEach(b => b.addEventListener("click", ()=>{ cycle=b.dataset.cycle; renderPrice(); }));
 document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang=b.dataset.lang; try{localStorage.setItem("moebius-lang",lang);}catch(e){} render(); }));
+
+/* Funktionen: aktiver Block folgt dem Scrollen */
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let featLock = 0;
+function setFeat(i, scroll){
+  featIdx = i;
+  $("#featTabs").querySelectorAll(".tab").forEach((b,k)=> b.setAttribute("aria-selected", String(k===i)));
+  $("#featStory").querySelectorAll(".story-stage img").forEach((im,k)=> im.classList.toggle("on", k===i));
+  $("#featStory").querySelectorAll(".story-dots i").forEach((d,k)=> d.classList.toggle("on", k===i));
+  $("#featStory").querySelectorAll(".story-step").forEach((el,k)=> el.classList.toggle("on", k===i));
+  const tabs=$("#featTabs"), tb=tabs.children[i];
+  if (tb && tabs.scrollWidth>tabs.clientWidth) tabs.scrollTo({left: tb.offsetLeft - tabs.clientWidth/2 + tb.offsetWidth/2, behavior: REDUCED?"auto":"smooth"});
+  if (scroll) {
+    featLock = Date.now()+900;
+    const el=$("#fs"+i); if (!el) return;
+    const stage=$(".story-stage"); const sticky = getComputedStyle(stage).position==="sticky";
+    const narrow = matchMedia("(max-width:860px)").matches;
+    const offset = narrow ? 64 + $("#featTabs").offsetHeight + stage.offsetHeight + 24 : window.innerHeight*0.32;
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: REDUCED?"auto":"smooth" });
+  }
+}
+function featOnScroll(){
+  if (Date.now() < featLock) return;
+  const steps=[...$("#featStory").querySelectorAll(".story-step")]; if (!steps.length) return;
+  const narrow = matchMedia("(max-width:860px)").matches;
+  const line = narrow ? 64 + $("#featTabs").offsetHeight + $(".story-stage").offsetHeight + (window.innerHeight - 64 - $("#featTabs").offsetHeight - $(".story-stage").offsetHeight)*0.45 : window.innerHeight*0.45;
+  let best=0, bd=Infinity;
+  steps.forEach((el,i)=>{ const r=el.getBoundingClientRect(); const d = r.top<=line && r.bottom>=line ? 0 : Math.min(Math.abs(r.top-line),Math.abs(r.bottom-line)); if (d<bd){bd=d;best=i;} });
+  if (best!==featIdx) setFeat(best,false);
+}
+
+/* Einblenden beim Scrollen */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin:"0px 0px -8% 0px", threshold:0.08 });
+function setupReveal(){
+  const groups = [".sec-head", "#trio > div", ".benefit", "#audience", "#road > div", ".pro-box", "#warteliste .form", "#warteliste .contact", "#faq details", ".cta-band", ".story-step", ".story-stage"];
+  groups.forEach(sel => document.querySelectorAll(sel).forEach((el,i) => {
+    if (el.classList.contains("rv")) return;
+    el.classList.add("rv"); el.style.setProperty("--d", (Math.min(i,5)*0.08)+"s");
+    io.observe(el);
+  }));
+  document.querySelectorAll(".pro-box li").forEach((li,i)=> li.style.setProperty("--d", (0.15+i*0.07)+"s"));
+  document.querySelectorAll("#trio > div, .benefit, #road > div, .faq details").forEach(el => el.classList.add("lift"));
+}
+
+/* Navigation markiert den Abschnitt, Fortschritt oben, Handy im Hero */
+const spy = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { document.querySelectorAll(".nav-links a").forEach(a => a.classList.toggle("active", a.getAttribute("href")==="#"+e.target.id)); } }), { rootMargin:"-35% 0px -55% 0px", threshold:0 });
+["funktionen","vorteile","plan","warteliste","fragen"].forEach(id => { const el=document.getElementById(id); if (el) spy.observe(el); });
+const heroEl=$(".hero"), heroCopy=$(".hero-copy"), demoEl=$(".demo"), stickyCta=$("#stickyCta"), wlSec=$("#warteliste");
+let ticking=false;
+function onScroll(){
+  if (ticking) return; ticking=true;
+  requestAnimationFrame(()=>{
+    ticking=false;
+    const y=window.scrollY, max=document.documentElement.scrollHeight-window.innerHeight;
+    $("#progress").style.width = (max>0 ? Math.min(100, y/max*100) : 0) + "%";
+    if (!REDUCED) {
+      const h=heroEl.offsetHeight;
+      if (y < h) { const k=y/h; demoEl.style.transform=`translateY(${y*0.14}px)`; heroCopy.style.transform=`translateY(${y*0.06}px)`; heroCopy.style.opacity=String(Math.max(0, 1-k*1.1)); }
+    }
+    if (stickyCta) { const past = y > heroEl.offsetHeight - 120; const r=wlSec.getBoundingClientRect(); const inWl = r.top < window.innerHeight*0.8 && r.bottom > 0; stickyCta.classList.toggle("show", past && !inWl); }
+    featOnScroll();
+  });
+}
+addEventListener("scroll", onScroll, { passive:true });
+function setTabsH(){ document.documentElement.style.setProperty("--tabs-h", $("#featTabs").offsetHeight+"px"); }
+addEventListener("resize", ()=>{ setTabsH(); onScroll(); });
+
+/* Warteliste */
+function showStatus(msg, err){ const s=$("#wlStatus"); s.textContent=msg; s.className="status on"+(err?" err":""); s.scrollIntoView({block:"nearest",behavior:"smooth"}); }
+async function submitWaitlist(data){
+  const payload = Object.assign({ lang, source: location.hostname || "local", at: new Date().toISOString() }, data);
+  if (WAITLIST_ENDPOINT) {
+    const r = await fetch(WAITLIST_ENDPOINT, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+    if (!r.ok) throw new Error("HTTP "+r.status);
+    return "ok";
+  }
+  const lines = [t("mail.body")];
+  for (const [k,v] of Object.entries(data)) if (v) lines.push(`${k}: ${v}`);
+  location.href = `mailto:${WAITLIST_MAIL}?subject=${encodeURIComponent(t("mail.subject"))}&body=${encodeURIComponent(lines.join("\n"))}`;
+  return "mail";
+}
+const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+$("#wlHero").addEventListener("submit", e => { e.preventDefault(); const email=$("#wlHeroEmail").value.trim(); const f=$("#wlForm"); f.email.value=email; location.hash="#warteliste"; f.email.focus(); if (emailOk(email)) f.consent.focus(); });
+$("#wlForm").addEventListener("submit", async e => {
+  e.preventDefault(); const f=e.currentTarget;
+  const data = { name:f.name.value.trim(), email:f.email.value.trim(), situation:f.situation.value, sport:f.sport.value.trim(), message:f.message.value.trim() };
+  if (!emailOk(data.email) || !f.consent.checked) { showStatus(t("form.err"), true); return; }
+  const btn=f.querySelector("button[type=submit]"); btn.disabled=true;
+  try { const how = await submitWaitlist(data); showStatus(how==="ok" ? t("form.ok") : t("form.mail"), false); if (how==="ok") f.reset(); }
+  catch(err){ showStatus(t("form.mail"), false); try { await submitWaitlist(Object.assign({}, data)); } catch(e2){} }
+  finally { btn.disabled=false; }
+});
 
 const video = $("#demo");
 function setPlayUI(playing){ const b=$("#playBtn"); b.setAttribute("aria-pressed",String(playing)); b.querySelector("span").textContent = playing? t("demo.pause") : t("demo.play"); b.querySelector("svg").innerHTML = playing ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>'; }
