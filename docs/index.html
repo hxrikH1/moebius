@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="./logo.svg">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <script defer src="https://cloud.umami.is/script.js" data-website-id="da000558-03a2-4d14-8da5-45f7fdf9e470" data-domains="komplexitaet.online,www.komplexitaet.online,mirkohu.github.io"></script>
-  <script defer src="./home.js"></script>
+  <script defer src="./home.js?v=20261214b"></script>
 <title>möbius – Pflicht und Training. Ein Kalender.</title>
 <meta name="description" content="möbius: Pflicht und Training in einem Kalender. Pläne einlesen, KI-Chat, Live-Erinnerungen, Training, das sich anpasst.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -266,12 +266,12 @@ footer a:hover{color:var(--ink)}
 
 <section id="so-gehts">
   <div class="wrap">
-    <div class="trio" id="trio"></div>
+    <div class="trio" id="trio"><div><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"></path><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"></path></svg></span><span><b>Pläne einlesen</b><small>PDF, Foto, WebUntis</small></span></div><div><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"></path></svg></span><span><b>KI-Chat</b><small>Trägt ein und verschiebt</small></span></div><div><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10 21a2 2 0 0 0 4 0"></path></svg></span><span><b>Live-Erinnerungen</b><small>Push, bevor es kracht</small></span></div></div>
     <div class="sec-head" style="margin-top:88px">
       <span class="eyebrow" data-i18n="how.eyebrow">So funktioniert's</span>
       <h2 data-i18n="how.h2">Drei Schritte. Den Rest macht möbius.</h2>
     </div>
-    <div class="steps" id="steps"></div>
+    <div class="steps" id="steps"><article class="step"><h3>Pläne reinwerfen</h3><p>Stundenplan, Schichtplan, Trainingsplan. Als PDF, Foto oder direkt verbunden.</p></article><article class="step"><h3>Änderungen bestätigen</h3><p>Du siehst, was neu ist und wo es kracht. Ein Tipp, übernommen.</p></article><article class="step"><h3>Trainieren, wenn Zeit ist</h3><p>Fällt etwas aus, rückt dein Training. möbius sagt dir wohin.</p></article></div>
   </div>
 </section>
 
@@ -281,8 +281,8 @@ footer a:hover{color:var(--ink)}
       <span class="eyebrow" data-i18n="feat.eyebrow">Funktionen</span>
       <h2 data-i18n="feat.h2">Was dein Kalender nicht kann.</h2>
     </div>
-    <div class="tabs" role="tablist" id="featTabs"></div>
-    <div id="featPanels"></div>
+    <div class="tabs" role="tablist" id="featTabs"><button type="button" class="tab" role="tab" id="ft0" aria-selected="true" aria-controls="fp0">Eine Zeitleiste</button><button type="button" class="tab" role="tab" id="ft1" aria-selected="false" aria-controls="fp1">Pläne &amp; Schnittstellen</button><button type="button" class="tab" role="tab" id="ft2" aria-selected="false" aria-controls="fp2">KI-Chat</button><button type="button" class="tab" role="tab" id="ft3" aria-selected="false" aria-controls="fp3">Live-Erinnerungen</button><button type="button" class="tab" role="tab" id="ft4" aria-selected="false" aria-controls="fp4">Anpassung</button><button type="button" class="tab" role="tab" id="ft5" aria-selected="false" aria-controls="fp5">Gemeinsam</button></div>
+    <div id="featPanels"><div class="panel on" role="tabpanel" id="fp0" aria-labelledby="ft0"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_timeline_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>Pflicht und Training zusammen</h3><p>Feste Termine blau, Training grün, freie Fenster sichtbar.</p><ul><li>Uni, Schule, Schicht und Verein in einer Ansicht</li><li>Fahrtzeit und Pausen eingerechnet</li><li>Tag, Woche, Monat</li></ul></div></div><div class="panel" role="tabpanel" id="fp1" aria-labelledby="ft1"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_plans_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>Jeden Plan einlesen oder verbinden</h3><p>PDF, Foto, Screenshot oder direkt aus WebUntis und anderen Schul- und Vereinssystemen.</p><ul><li>Vertretungs- und Stundenpläne aktualisieren sich von selbst</li><li>Vorschau: neu, verschoben, entfällt, Konflikt</li><li>Nichts wird ohne dein Okay übernommen</li></ul></div></div><div class="panel" role="tabpanel" id="fp2" aria-labelledby="ft2"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_chat_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>Sag es, möbius trägt es ein</h3><p>„Zahnarzt Mittwoch 15 Uhr.“ Der Termin steht, das Training rückt, du siehst die Änderung.</p><ul><li>Tippen oder sprechen</li><li>Fragen: „Wann habe ich diese Woche frei?“</li><li>Jede Änderung mit einem Tipp rückgängig</li></ul></div></div><div class="panel" role="tabpanel" id="fp3" aria-labelledby="ft3"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_alert_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>möbius meldet sich, bevor du es merkst</h3><p>Vorlesung fällt aus, Schicht dreht sich: Du bekommst den Vorschlag als Push.</p><ul><li>Hinweis mit Konsequenz und Lösung</li><li>Erinnerung vor jeder Einheit, auch offline</li><li>Konflikte, bevor sie passieren</li></ul></div></div><div class="panel" role="tabpanel" id="fp4" aria-labelledby="ft4"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_week_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>Training mit Verstand</h3><p>Kein harter Tag nach hart, der lange Lauf dort, wo Zeit ist, Ruhe nach Klausur oder Wettkampf.</p><ul><li>Regeln aus deinem Trainingsplan</li><li>Verschiebungen bleiben nachvollziehbar</li><li>Wochenziel im Blick</li></ul></div></div><div class="panel" role="tabpanel" id="fp5" aria-labelledby="ft5"><div class="phone sm"><div class="k k1"></div><div class="k k2"></div><div class="k k3"></div><div class="k k4"></div><div class="inner"></div><div class="scr"><img src="video/shot_together_de.jpg" alt="" loading="lazy"></div><div class="isl"></div><div class="glass"></div></div><div><h3>Gemeinsam trainieren, ohne Account-Zwang</h3><p>Link schicken. Die andere Person sieht nur freie Zeiten und ihr findet sofort den gemeinsamen Slot.</p><ul><li>Kein Account für die andere Person</li><li>Nur freie Zeiten, nie Inhalte</li><li>Ein Tipp, in beiden Kalendern</li></ul></div></div></div>
   </div>
 </section>
 
@@ -292,8 +292,8 @@ footer a:hover{color:var(--ink)}
       <span class="eyebrow" data-i18n="ben.eyebrow">Vorteile</span>
       <h2 data-i18n="ben.h2">Weniger planen. Mehr trainieren.</h2>
     </div>
-    <div class="benefits" id="benefits"></div>
-    <div class="audience" id="audience"></div>
+    <div class="benefits" id="benefits"><article class="benefit"><h3>Nichts abtippen</h3><p>Pläne kommen als Datei, Foto oder Verbindung.</p></article><article class="benefit"><h3>Keine Änderung verpassen</h3><p>Neue Planversion? Nur das Neue wird gezeigt.</p></article><article class="benefit"><h3>Training fällt nicht aus</h3><p>Es rückt dorthin, wo es sportlich passt.</p></article><article class="benefit"><h3>Alles bleibt bei dir</h3><p>Daten auf deinem Gerät. Geteilt wird nur, was du willst.</p></article></div>
+    <div class="audience" id="audience"><span>Schule</span><span>Studium</span><span>Schichtarbeit</span><span>Vereinssport</span><span>Laufen, Rad, Triathlon</span><span>Kraft und Fitness</span></div>
   </div>
 </section>
 
@@ -304,8 +304,8 @@ footer a:hover{color:var(--ink)}
       <h2 data-i18n="inst.h2">In einer Minute auf dem Startbildschirm.</h2>
       <p class="lead" data-i18n="inst.lead">möbius ist eine Web-App. Kein App Store, keine Wartezeit, läuft auch offline.</p>
     </div>
-    <div class="tabs" role="tablist" id="instTabs"></div>
-    <div id="instPanels"></div>
+    <div class="tabs" role="tablist" id="instTabs"><button type="button" class="tab" role="tab" id="it0" aria-selected="true" aria-controls="ip0">iPhone</button><button type="button" class="tab" role="tab" id="it1" aria-selected="false" aria-controls="ip1">Android</button><button type="button" class="tab" role="tab" id="it2" aria-selected="false" aria-controls="ip2">Computer</button></div>
+    <div id="instPanels"><div class="ipanel on" role="tabpanel" id="ip0" aria-labelledby="it0"><ol><li><b>In Safari öffnen</b><span>komplexitaet.online/moebius eingeben.</span></li><li><b>Teilen antippen</b><span>Das Viereck mit dem Pfeil, unten in der Mitte.</span></li><li><b>„Zum Home-Bildschirm“</b><span>Dann oben rechts <kbd>Hinzufügen</kbd>.</span></li></ol></div><div class="ipanel" role="tabpanel" id="ip1" aria-labelledby="it1"><ol><li><b>In Chrome öffnen</b><span>komplexitaet.online/moebius eingeben.</span></li><li><b>„App installieren“</b><span>Chrome zeigt es unten an, sonst über die drei Punkte.</span></li><li><b>Benachrichtigungen erlauben</b><span>Nur so kommen Erinnerungen an.</span></li></ol></div><div class="ipanel" role="tabpanel" id="ip2" aria-labelledby="it2"><ol><li><b>In Chrome oder Edge öffnen</b><span>komplexitaet.online/moebius eingeben.</span></li><li><b>Installieren-Symbol klicken</b><span>Rechts in der Adresszeile.</span></li><li><b>Fertig</b><span>möbius öffnet sich als eigenes Fenster.</span></li></ol></div></div>
     <div class="install-foot">
       <span class="url">komplexitaet.online/moebius</span>
       <a class="btn btn-dark" href="./moebius/" data-i18n="inst.btn">möbius öffnen</a>
@@ -327,14 +327,14 @@ footer a:hover{color:var(--ink)}
       <article class="plan">
         <div><div class="name">Standard</div><div class="for" data-i18n="price.std.for">Pflicht und Training auf einer Zeitleiste.</div></div>
         <div><div class="price"><b>0 €</b><span data-i18n="price.forever">für immer</span></div></div>
-        <ul id="stdList"></ul>
+        <ul id="stdList"><li>Eine Zeitleiste mit freien Fenstern</li><li>1 Plan pro Woche einlesen</li><li>Änderungs-Vorschau</li><li>Erinnerungen und Hinweise</li><li>Wochenbilanz</li></ul>
         <a class="btn btn-light" href="./moebius/" data-i18n="price.std.cta">Kostenlos starten</a>
       </article>
       <article class="plan pro">
         <span class="tag" data-i18n="price.pro.tag">Beliebt</span>
         <div><div class="name">Pro</div><div class="for" data-i18n="price.pro.for">Für Wochen, die sich jede Woche ändern.</div></div>
-        <div><div class="price"><b id="proPrice">3,33 €</b><span data-i18n="price.perMonth">pro Monat</span></div><div class="price-note" id="proNote"></div></div>
-        <ul id="proList"></ul>
+        <div><div class="price"><b id="proPrice">3,33 €</b><span data-i18n="price.perMonth">pro Monat</span></div><div class="price-note" id="proNote">39,99 € im Jahr</div></div>
+        <ul id="proList"><li>Alles aus Standard</li><li>Unbegrenzt Pläne und Schnittstellen</li><li>KI-Chat ohne Limit</li><li>Training passt sich automatisch an</li><li>Gemeinsame Zeiten mit Freunden</li><li>Export in Apple, Google, Outlook</li></ul>
         <a class="btn btn-primary" href="./moebius/pricing/" data-i18n="price.pro.cta">7 Tage kostenlos testen</a>
       </article>
     </div>
@@ -348,7 +348,7 @@ footer a:hover{color:var(--ink)}
       <span class="eyebrow" data-i18n="faq.eyebrow">Fragen</span>
       <h2 data-i18n="faq.h2">Kurz beantwortet.</h2>
     </div>
-    <div class="faq" id="faq"></div>
+    <div class="faq" id="faq"><details><summary>Welche Pläne kann möbius lesen?</summary><p>Wochenpläne mit Tagen und Uhrzeiten: Stunden-, Vertretungs-, Schicht- und Trainingspläne. Als PDF, Foto, Screenshot oder über eine Verbindung wie WebUntis.</p></details><details><summary>Wo liegen meine Daten?</summary><p>Auf deinem Gerät. Für Chat und Einlesen werden nur die nötigen Inhalte verarbeitet, nichts wird weitergegeben.</p></details><details><summary>Brauche ich ein Konto?</summary><p>Zum Ausprobieren nicht. Erst für Pro und für mehrere Geräte.</p></details><details><summary>Kann ich Pro kündigen?</summary><p>Jederzeit in der App. Danach läuft möbius als Standard weiter, deine Daten bleiben.</p></details></div>
   </div>
 </section>
 
