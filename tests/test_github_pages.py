@@ -33,8 +33,13 @@ def test_github_pages_root_and_moebius_subpage_completeness():
 
     with open(os.path.join(DOCS_DIR, "home.js"), "r", encoding="utf-8") as f:
         home_js = f.read()
-        assert "/moebius öffnen" in home_js
-        assert "Apri /moebius" in home_js
+        assert "Kostenlos starten" in home_js
+        assert "Start for free" in home_js
+        assert "Inizia gratis" in home_js
+
+    for lang in ("de", "en", "it"):
+        assert os.path.isfile(os.path.join(DOCS_DIR, "video", f"demo_{lang}.mp4"))
+        assert os.path.isfile(os.path.join(DOCS_DIR, "video", f"poster_{lang}.jpg"))
 
     with open(os.path.join(SUBPAGE_DIR, "index.html"), "r", encoding="utf-8") as f:
         pwa_html = f.read()
