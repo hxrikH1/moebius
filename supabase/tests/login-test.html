@@ -15,10 +15,13 @@ section{border:1px solid #dde2ec;border-radius:10px;padding:12px;margin:12px 0}h
 <section><h2>3 · Einladungscode</h2><input id="inv" placeholder="MOEBIUS-…"><button id="redeem">Einlösen</button></section>
 <section><h2>4 · Chat</h2><textarea id="msg" rows="2">Morgen 18 Uhr Training</textarea><button id="ask">An möbius schicken</button>
 <p style="font-size:12px;color:#4f5869">Mitgeschickt: heute, Uhrzeit, Zeitzone, Sprache de und ein Beispieltermin „Mathe“ morgen 8–9:30.</p></section>
+<section><h2>5 · Plan einlesen (PDF oder Foto)</h2><input id="file" type="file" accept="application/pdf,image/*"><button id="imp">Einlesen</button>
+<p style="font-size:12px;color:#4f5869">Text wird lokal gelesen; nur Text oder verkleinerte Seitenbilder gehen an den Server.</p></section>
 <section><h2>Antwort</h2><pre id="log">–</pre></section>
 <script src="../../docs/moebius/vendor/supabase.js"></script>
 <script src="../../docs/moebius/config.js"></script>
 <script src="../../docs/moebius/auth.js"></script>
+<script src="../../docs/moebius/ai-import.js"></script>
 <script>
 (function(){
   var A = window.MoebiusAuth, $ = function(id){ return document.getElementById(id); };
@@ -36,6 +39,14 @@ section{border:1px solid #dde2ec;border-radius:10px;padding:12px;margin:12px 0}h
   $("verify").onclick = function(){ A.verifyCode($("email").value, $("code").value).then(function(){ log("Angemeldet."); show(); }).catch(log); };
   $("out").onclick = function(){ A.signOut().then(show).catch(log); };
   $("redeem").onclick = function(){ A.redeemInvite($("inv").value, "de").then(function(r){ log(r); show(); }).catch(log); };
+  $("imp").onclick = function(){
+    var f = $("file").files[0]; if (!f) { log("Bitte Datei wählen."); return; }
+    var t0 = Date.now(); log("Lese lokal…");
+    window.MoebiusAiImport.prepare(f).then(function(p){
+      log("Lokal gelesen: " + p.pages + " Seite(n), " + (p.text ? p.text.length + " Zeichen Text" : p.images.length + " Bild(er)") + ". Schicke an möbius…");
+      return window.MoebiusAiImport.importPlan(p, iso(new Date()), "de", f.name).then(function(r){ r._ms = Date.now()-t0; r._hash = p.hash; log(r); });
+    }).catch(function(e){ log(e && e.message ? e.message : e); });
+  };
   $("ask").onclick = function(){
     var now = new Date(), tm = new Date(now.getTime()+86400000);
     var t0 = Date.now();

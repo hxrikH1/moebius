@@ -70,6 +70,16 @@ export const MSG: Record<string, Record<Lang, string>> = {
     en: "This invite code has already been used up.",
     it: "Questo codice d'invito è già esaurito.",
   },
+  pdf_too_big: {
+    de: "Der Plan ist zu groß: höchstens 10 Seiten und 5 MB.",
+    en: "The plan is too large: at most 10 pages and 5 MB.",
+    it: "Il piano è troppo grande: al massimo 10 pagine e 5 MB.",
+  },
+  bad_request: {
+    de: "Die Anfrage war unvollständig. Bitte noch einmal versuchen.",
+    en: "The request was incomplete. Please try again.",
+    it: "La richiesta era incompleta. Riprova.",
+  },
   server_error: {
     de: "möbius ist gerade nicht erreichbar. Versuch es gleich noch einmal.",
     en: "möbius is unavailable right now. Please try again shortly.",
