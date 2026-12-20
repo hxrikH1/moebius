@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>möbius UI smoke</title>
+<link rel="stylesheet" href="../../docs/moebius/style.css">
+<script>localStorage.setItem('moebius-lang', 'de'); indexedDB.deleteDatabase('moebius');</script>
+</head><body class="dir-marke gr-drei farben-zwei">
+<div id="app"></div><pre id="out"></pre>
+<script src="../../docs/moebius/paddle-env.js"></script><script src="../../docs/moebius/tiers.js"></script><script src="../../docs/moebius/config.js"></script>
+<script src="../../docs/moebius/vendor/supabase.js"></script><script src="../../docs/moebius/db.js"></script><script src="../../docs/moebius/engine.js"></script>
+<script src="../../docs/moebius/pdf-parser.js"></script><script src="../../docs/moebius/billing.js"></script><script src="../../docs/moebius/auth.js"></script>
+<script src="../../docs/moebius/ai-import.js"></script><script src="../../docs/moebius/i18n.js"></script><script src="../../docs/moebius/core.js"></script>
+<script src="../../docs/moebius/views.js"></script><script src="../../docs/moebius/chat.js"></script><script src="../../docs/moebius/app.js"></script>
+<script>
+const out = [], log = (...a) => out.push(a.join(' ')); window.addEventListener('error', e => log('WINDOW-ERROR', e.message, e.filename, e.lineno));
+window.addEventListener('unhandledrejection', e => log('REJECTION', e.reason && (e.reason.message || JSON.stringify(e.reason))));
+const html = () => root.innerHTML; const has = (s) => html().includes(s);
+function step(name, fn) { try { const r = fn(); if (r === false) log('FAIL', name); else log('ok', name, r === undefined ? '' : String(r).slice(0, 120)); } catch (e) { log('ERROR', name, e.message, (e.stack || '').split('\n')[1]); } }
+function chat(text) { sende(text, 'chat'); stromEnde(true); const m = D.msgs[D.msgs.length - 1]; return m.text.replace(/\*\*/g, '') + (m.tat ? ' [tat ' + m.tat.art + ']' : '') + (m.plan ? ' [plan ' + m.plan.items.length + ']' : '') + (m.prop ? ' [prop]' : '') + (m.neu ? ' [neu]' : '') + (m.wahl ? ' [wahl]' : ''); }
+setTimeout(() => {
+  step('boot: erststart', () => A.scene === 'erststart' && has('data-a="eszuhoeren"'));
+  step('erzählung lesen', () => { const v = alltagLesen('Ich heiße Nina und gehe zur Schule, montags bis freitags von 8 bis 15 Uhr. Dienstags und donnerstags habe ich um 18 Uhr Fußball, sonntags laufe ich 45 Minuten. Samstag ist frei.'); return D.name + ' | ' + v.join(', ') + ' | termine ' + erzT().length; });
+  step('es steps render', () => { for (let i = 0; i < 6; i++) { A.es.step = i; render(); } return has('data-a="esfertig"'); });
+  step('esfertig erz → import vorschau', () => { esFertig('erz'); return D.onboarded && A.sheet === 'import' && A.imp.step === 1 && A.imp.items.length; });
+  step('eintragen aus erzählung', () => { impEintragen(); return 'events ' + D.events.length + ' plans ' + D.plans.length + ' toast ' + (A.toast && A.toast.t); });
+  step('start render', () => { A.scene = 'start'; A.sheet = null; render(); return has('class="wl"') && has('data-area="inhalt"'); });
+  step('woche render', () => { geh('woche'); return has('class="ag"'); });
+  step('einlesen render', () => { geh('einlesen'); return has('data-a="impneu"'); });
+  step('zusammen render', () => { geh('zusammen'); return has('data-a="teilen"'); });
+  step('teilen code → gemeinsam', () => { const j = freiLesen(freiCode()); return gemeinsam(j).gemeinsam.length; });
+  A.scene = 'start'; render();
+  step('chat: eintragen', () => chat('Lauf Donnerstag 18 Uhr'));
+  step('chat: verschieben', () => chat('Lauf auf 19 Uhr'));
+  step('chat: später', () => chat('eine Stunde später'));
+  step('chat: jede Woche', () => chat('jede Woche'));
+  step('chat: ausfallen', () => chat('Fußball fällt Dienstag aus'));
+  step('chat: rückgängig', () => chat('rückgängig'));
+  step('chat: gemacht', () => chat('Lauf gemacht'));
+  step('chat: löschen', () => chat('lösche den Lauf am Donnerstag'));
+  step('chat: frage morgen', () => chat('Was steht morgen an?'));
+  step('chat: frei', () => chat('Wann habe ich diese Woche Zeit?'));
+  step('chat: zeit frage', () => chat('Habe ich Freitag um 17 Uhr Zeit?'));
+  step('chat: planen', () => chat('Plane meine Trainingswoche'));
+  step('chat: ja', () => chat('ja'));
+  step('chat: rückgängig plan', () => chat('rückgängig'));
+  step('chat: nur 2', () => { chat('Plane meine Trainingswoche'); return chat('nur 2 Einheiten'); });
+  step('chat: nein', () => chat('nein'));
+  step('chat: ohne uhrzeit', () => chat('Krafttraining Samstag'));
+  step('chat: neu annehmen', () => chat('ja'));
+  step('chat: nächstes training', () => chat('Wann ist mein nächstes Training?'));
+  step('chat: bilanz', () => chat('Wie läuft meine Woche?'));
+  step('chat: hilfe', () => chat('Was kannst du?'));
+  step('chat: hallo', () => chat('Hallo möbius'));
+  step('chat: unklar', () => chat('blabla xyz'));
+  step('chat: klausur eintragen', () => chat('Mathe Klausur am 15.1. um 8 Uhr'));
+  step('hinweise', () => { const h = hinweise(); return h.length + ' ' + (h[0] ? h[0].titel : ''); });
+  step('chat render', () => { A.scene = 'chat'; render(); return has('class="verlauf"') && has('data-chatinput'); });
+  step('sprachbereich', () => { A.sprach = true; render(); A.sprach = false; return has('data-area="sprach"'); });
+  ['plus', 'mehr', 'profil', 'einstellungen', 'loeschen', 'hinweise', 'konto', 'pro', 'import'].forEach(s => step('blatt ' + s, () => { A.scene = 'start'; A.imp = { step: 0, weg: '', text: '', items: [], ab: {}, woechentlich: true }; A.sheet = s; render(); return has('class="blatt'); }));
+  step('blatt luecke', () => { A.lk = { date: heuteIso(), von: 16 * 60, bis: 18 * 60, text: '' }; A.sheet = 'luecke'; render(); return has('data-a="lkok"'); });
+  step('luecke eintragen', () => { A.lk.text = 'Physio 45 min\nLesen'; lueckeEintragen(); return A.toast && A.toast.t; });
+  step('blatt termin neu', () => { A.form = { k: 'tr', date: heuteIso(), s: '17:00', e: '18:00' }; A.sheet = 'termin'; render(); return has('data-a="terminok"'); });
+  step('termin speichern', () => { root.querySelector('[data-f="t"]').value = 'Yoga'; A.form.woechentlich = true; terminSpeichern(); return D.events.some(e => e.t === 'Yoga' && e.wd !== undefined); });
+  step('blatt ev', () => { const e = inst(heuteIso())[0] || inst(plusTage(heuteIso(), 1))[0]; A.sheet = 'ev:' + e.iid; render(); return has('data-bearbeiten'); });
+  step('blatt move', () => { const e = inst(plusTage(heuteIso(), 1))[0]; A.form = { iid: e.iid, date: e.date, s: e.s }; A.sheet = 'move'; render(); return has('data-a="moveok"'); });
+  step('blatt plan', () => { A.sheet = 'plan:' + D.plans[0].id; render(); return has('data-a="planweg"'); });
+  step('import text', () => { A.sheet = 'import'; A.imp = { step: 0, weg: '', text: 'Mo 8:00-13:00 Berufsschule\nMi 18 Uhr Intervalle hart\n24.12. 10-12 Weihnachten Familie', items: [], ab: {}, woechentlich: true }; render(); impLesen(); return A.imp.step === 1 && A.imp.items.length === 3 && A.imp.items.map(x => x.k).join(''); });
+  step('import eintragen', () => { impEintragen(); return 'plans ' + D.plans.length + ' events ' + D.events.length; });
+  step('ics', () => { const n = D.events.length; window.download = () => { }; icsExport(); return A.toast && A.toast.t; });
+  step('konto flow render', () => { A.konto.step = 'code'; A.konto.email = 'x@y.de'; A.sheet = 'konto'; render(); A.konto.step = 'email'; return has('data-codeinput'); });
+  step('kontoBlatt eingeloggt', () => { A.user = { email: 'x@y.de', app_metadata: { invite_ok: true, pro: true } }; A.sheet = 'konto'; render(); const ok = has('data-a="kiwechsel"') && isPro(); A.user = null; return ok; });
+  ['en', 'it'].forEach(l => step('sprache ' + l, () => { I18N.setLang(l); A.sheet = null; ['start', 'woche', 'einlesen', 'zusammen', 'chat'].forEach(s => { A.scene = s; render(); }); ['mehr', 'profil', 'einstellungen', 'import', 'pro', 'konto', 'hinweise'].forEach(s => { A.sheet = s; render(); }); A.sheet = null; A.scene = 'erststart'; for (let i = 0; i < 6; i++) { A.es.step = i; render(); } A.scene = 'start'; render(); return tagSatz(heuteIso()); }));
+  step('sprache en chat → kein login hinweis', () => { I18N.setLang('en'); return chat('What is on tomorrow?'); });
+  I18N.setLang('de');
+  step('speichern/laden', () => { speichern(); const s = DB.getAppState(); return s && s.events.length === D.events.length && s.name === D.name; });
+  step('alles löschen', () => { allesLoeschen(); return true; });
+  setTimeout(() => { log('done; events ' + D.events.length + ' scene ' + A.scene); document.getElementById('out').textContent = out.join('\n'); }, 300);
+}, 800);
+</script></body></html>

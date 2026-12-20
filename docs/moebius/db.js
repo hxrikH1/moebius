@@ -79,7 +79,8 @@
     todos: {},
     muted: {},
     sent: {},
-    entitlement: Object.assign({}, DEFAULT_ENTITLEMENT)
+    entitlement: Object.assign({}, DEFAULT_ENTITLEMENT),
+    app: null // state of the new UI (events in the weekly model, profile, plans); see app core.js
   };
 
   function openIdb() {
@@ -141,7 +142,8 @@
       todos: mem.todos,
       muted: Object.keys(mem.muted),
       sent: mem.sent,
-      entitlement: mem.entitlement
+      entitlement: mem.entitlement,
+      app: mem.app
     };
   }
 
@@ -168,6 +170,7 @@
     } else {
       mem.entitlement = Object.assign({}, DEFAULT_ENTITLEMENT);
     }
+    mem.app = data.app && typeof data.app === "object" ? data.app : null;
   }
 
   function persist() {
@@ -212,6 +215,17 @@
     mem.muted = {};
     mem.sent = {};
     mem.entitlement = Object.assign({}, DEFAULT_ENTITLEMENT);
+    mem.app = null;
+    return persist();
+  }
+
+  // New UI state (one object, read once at boot, written on every change).
+  function getAppState() {
+    return mem.app ? JSON.parse(JSON.stringify(mem.app)) : null;
+  }
+
+  function saveAppState(state) {
+    mem.app = state && typeof state === "object" ? JSON.parse(JSON.stringify(state)) : null;
     return persist();
   }
 
@@ -470,7 +484,7 @@
   }
 
   function importBackup(data) {
-    if (!data || typeof data !== "object" || (!data.events && !data.plans && !data.todos)) {
+    if (!data || typeof data !== "object" || (!data.events && !data.plans && !data.todos && !data.app)) {
       return Promise.reject(new Error("Invalid möbius backup file."));
     }
     hydrateStore(data);
@@ -505,6 +519,8 @@
     markNotificationSent: markNotificationSent,
     exportBackup: exportBackup,
     importBackup: importBackup,
+    getAppState: getAppState,
+    saveAppState: saveAppState,
     getEntitlement: getEntitlement,
     isPro: isPro,
     activatePro: activatePro,
