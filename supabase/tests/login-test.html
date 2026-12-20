@@ -12,6 +12,8 @@ section{border:1px solid #dde2ec;border-radius:10px;padding:12px;margin:12px 0}h
 <section><h2>2 · Anmelden</h2>
 <input id="email" type="email" placeholder="E-Mail"><button id="send">Code schicken</button>
 <input id="code" inputmode="numeric" placeholder="6-stelliger Code"><button id="verify">Code prüfen</button></section>
+<section><h2>2b · Passwort (nur zum Testen, solange keine Mails rausgehen)</h2><p>Nutzer vorher im Supabase-Dashboard unter Authentication → Users → Add user anlegen, „Auto Confirm“ an.</p>
+<input id="pwemail" type="email" placeholder="E-Mail"><input id="pw" type="password" placeholder="Passwort"><button id="pwlogin">Anmelden</button></section>
 <section><h2>3 · Einladungscode</h2><input id="inv" placeholder="MOEBIUS-…"><button id="redeem">Einlösen</button></section>
 <section><h2>4 · Chat</h2><textarea id="msg" rows="2">Morgen 18 Uhr Training</textarea><button id="ask">An möbius schicken</button>
 <p style="font-size:12px;color:#4f5869">Mitgeschickt: heute, Uhrzeit, Zeitzone, Sprache de und ein Beispieltermin „Mathe“ morgen 8–9:30.</p></section>
@@ -38,6 +40,13 @@ section{border:1px solid #dde2ec;border-radius:10px;padding:12px;margin:12px 0}h
   $("send").onclick = function(){ A.sendCode($("email").value).then(function(){ log("Code verschickt. Schau in dein Postfach."); }).catch(log); };
   $("verify").onclick = function(){ A.verifyCode($("email").value, $("code").value).then(function(){ log("Angemeldet."); show(); }).catch(log); };
   $("out").onclick = function(){ A.signOut().then(show).catch(log); };
+  // Passwort-Login nur für den Test: eigener Client, gleicher Speicherplatz (sb-<ref>-auth-token) wie die App auf diesem Origin.
+  $("pwlogin").onclick = function(){
+    var c = window.MOEBIUS_CONFIG, sb = window.supabase.createClient(c.supabaseUrl, c.supabaseAnonKey);
+    sb.auth.signInWithPassword({ email: $("pwemail").value.trim(), password: $("pw").value }).then(function(r){
+      if (r.error) throw r.error; log("Angemeldet (Passwort). Jetzt die App unter /docs/moebius/ öffnen oder neu laden."); setTimeout(show, 300);
+    }).catch(function(e){ log(e && e.message ? e.message : e); });
+  };
   $("redeem").onclick = function(){ A.redeemInvite($("inv").value, "de").then(function(r){ log(r); show(); }).catch(log); };
   $("imp").onclick = function(){
     var f = $("file").files[0]; if (!f) { log("Bitte Datei wählen."); return; }
