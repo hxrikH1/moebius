@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>möbius · Login- und Chat-Test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font-family:-apple-system,system-ui,sans-serif;max-width:560px;margin:24px auto;padding:0 16px;line-height:1.5}
+input,button,textarea{font:inherit;padding:8px 10px;margin:4px 0}input,textarea{width:100%;box-sizing:border-box}
+pre{background:#f3f5f8;padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-word;font-size:12px}
+section{border:1px solid #dde2ec;border-radius:10px;padding:12px;margin:12px 0}h2{font-size:15px;margin:0 0 6px}</style></head>
+<body>
+<h1>möbius · Test: Login, Einladung, Chat</h1>
+<p>Nur zum Prüfen, nicht Teil der App. Start aus dem Repo-Ordner: <code>python3 -m http.server 8080</code>, dann <code>http://localhost:8080/supabase/tests/login-test.html</code>.</p>
+<section><h2>1 · Stand</h2><pre id="state">…</pre><button id="out">Abmelden</button></section>
+<section><h2>2 · Anmelden</h2>
+<input id="email" type="email" placeholder="E-Mail"><button id="send">Code schicken</button>
+<input id="code" inputmode="numeric" placeholder="6-stelliger Code"><button id="verify">Code prüfen</button></section>
+<section><h2>3 · Einladungscode</h2><input id="inv" placeholder="MOEBIUS-…"><button id="redeem">Einlösen</button></section>
+<section><h2>4 · Chat</h2><textarea id="msg" rows="2">Morgen 18 Uhr Training</textarea><button id="ask">An möbius schicken</button>
+<p style="font-size:12px;color:#4f5869">Mitgeschickt: heute, Uhrzeit, Zeitzone, Sprache de und ein Beispieltermin „Mathe“ morgen 8–9:30.</p></section>
+<section><h2>Antwort</h2><pre id="log">–</pre></section>
+<script src="../../docs/moebius/vendor/supabase.js"></script>
+<script src="../../docs/moebius/config.js"></script>
+<script src="../../docs/moebius/auth.js"></script>
+<script>
+(function(){
+  var A = window.MoebiusAuth, $ = function(id){ return document.getElementById(id); };
+  function log(x){ $("log").textContent = typeof x === "string" ? x : JSON.stringify(x, null, 2); }
+  function pad(n){ return (n<10?"0":"")+n; }
+  function iso(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function show(){
+    if (!A.isConfigured()) { $("state").textContent = "config.js: supabaseAnonKey fehlt."; return; }
+    A.getUser().then(function(u){
+      $("state").textContent = u ? ("angemeldet als " + u.email + "\nEinladung: " + A.hasInvite(u) + " · Pro: " + A.hasPro(u)) : "nicht angemeldet";
+    });
+  }
+  A.onChange(show); show();
+  $("send").onclick = function(){ A.sendCode($("email").value).then(function(){ log("Code verschickt. Schau in dein Postfach."); }).catch(log); };
+  $("verify").onclick = function(){ A.verifyCode($("email").value, $("code").value).then(function(){ log("Angemeldet."); show(); }).catch(log); };
+  $("out").onclick = function(){ A.signOut().then(show).catch(log); };
+  $("redeem").onclick = function(){ A.redeemInvite($("inv").value, "de").then(function(r){ log(r); show(); }).catch(log); };
+  $("ask").onclick = function(){
+    var now = new Date(), tm = new Date(now.getTime()+86400000);
+    var t0 = Date.now();
+    A.callFunction("chat", {
+      messages: [{ role: "user", content: $("msg").value }],
+      today: iso(now), now: pad(now.getHours())+":"+pad(now.getMinutes()),
+      weekday: now.toLocaleDateString("de-DE", { weekday: "long" }), tz: Intl.DateTimeFormat().resolvedOptions().timeZone, lang: "de",
+      events: [{ id: "e1", title: "Mathe", date: iso(tm), start: "08:00", end: "09:30", category: "pflicht" }]
+    }).then(function(r){ r._ms = Date.now()-t0; log(r); }).catch(log);
+  };
+})();
+</script></body></html>
