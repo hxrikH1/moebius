@@ -113,9 +113,10 @@ function impDatei(file) {
     return AI().prepare(file).then(p => {
       const cached = D.importCache[p.hash];
       const run = cached ? Promise.resolve(cached) : AI().importPlan(p, heuteIso(), lang(), file.name).then(r => { D.importCache[p.hash] = r; const keys = Object.keys(D.importCache); if (keys.length > 20) delete D.importCache[keys[0]]; speichern(); trackUmami('plan_import_ki', { kind: p.kind, pages: p.pages }); return r; });
-      return run.then(r => {
-        if (r.limit) A.kiLimit = r.limit;
-        const items = (r.eintraege || []).map(x => { const k = K_KI[x.kategorie] || 'pf', kk = k === 'pf' && artRaten(x.titel) === 'ex' ? 'ex' : k, s = x.start || '08:00', e = x.ende && min(x.ende) > min(s) ? x.ende : hm2(Math.min(1439, min(s) + 60)); return { id: uid(), t: String(x.titel || t('event_word')).slice(0, 40), sub: x.notizen ? String(x.notizen).slice(0, 60) : artName(kk), k: kk, s, e, date: x.wiederholung === 'einmal' && x.datum ? x.datum : null, wd: x.wiederholung === 'woechentlich' ? x.wochentag : (x.datum ? wd(x.datum) : (x.wochentag ?? null)), load: kk === 'tr' ? 2 : undefined, uns: !!x.unsicher, until: r.gueltig_bis || undefined }; }).filter(x => x.date || (x.wd !== null && x.wd !== undefined));
+      return run.then(r0 => {
+        if (r0.limit) A.kiLimit = r0.limit;
+        const r = r0.plan || r0; // die Funktion antwortet { plan, limit, usage }
+        const items = (r.eintraege || []).map(x => { const k = K_KI[x.kategorie] || 'pf', kk = k === 'pf' && artRaten(x.titel) === 'ex' ? 'ex' : k, s = x.start || '08:00', e = x.ende && min(x.ende) > min(s) ? x.ende : hm2(Math.min(1439, min(s) + 60)); return { id: uid(), t: String(x.titel || t('event_word')).slice(0, 40), sub: x.notizen ? String(x.notizen).slice(0, 60) : artName(kk), k: kk, s, e, date: x.wiederholung === 'einmal' && x.datum ? x.datum : null, wd: x.wiederholung === 'woechentlich' ? x.wochentag : (x.datum ? wd(x.datum) : (x.wochentag ?? null)), load: kk === 'tr' ? 2 : undefined, uns: !!x.unsicher, from: r.gueltig_von || undefined, until: r.gueltig_bis || undefined }; }).filter(x => x.date || (x.wd !== null && x.wd !== undefined));
         if (r.plan_titel) A.imp.name = String(r.plan_titel).slice(0, 40);
         A.imp.woechentlich = items.some(x => x.date === null);
         fertig(items, r.warnungen || []);

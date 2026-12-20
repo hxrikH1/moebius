@@ -124,7 +124,7 @@ function textParsen(text) {
 }
 function terminAnlegen(x, woechentlich) {
   const e = { id: uid(), t: x.t, sub: x.sub || '', k: x.k, s: x.s, e: x.e, load: x.k === 'tr' ? (x.load || 2) : undefined, notiz: x.notiz || '', quelle: x.quelle || 'hand' };
-  if (woechentlich && (x.wd !== undefined && x.wd !== null)) { e.wd = x.wd; e.from = x.date || heuteIso(); if (x.until) e.until = x.until; }
+  if (woechentlich && (x.wd !== undefined && x.wd !== null)) { e.wd = x.wd; e.from = x.from || x.date || heuteIso(); if (x.until) e.until = x.until; }
   else if (x.date) e.date = x.date;
   else { const h = heuteIso(); let d = h; for (let i = 0; i < 7; i++) { if (wd(d) === x.wd) break; d = plusTage(d, 1); } e.date = d; }
   D.events.push(e); return e;
