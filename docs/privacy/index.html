@@ -56,7 +56,7 @@
 
     <article class="card">
       <h1>Privacy Policy</h1>
-      <p class="meta">Last updated: December 13, 2026 · Data Controller: <strong>REHFORM</strong></p>
+      <p class="meta">Last updated: December 20, 2026 · Data Controller: <strong>REHFORM</strong></p>
 
       <h2>1. Data Controller &amp; Contact</h2>
       <p>
@@ -70,13 +70,24 @@
         möbius is built on a privacy-first, local-storage architecture:
       </p>
       <ul>
-        <li><strong>In-Browser Processing:</strong> In the client-side PWA, weekly training PDFs you open are parsed directly inside your browser using self-hosted <code>pdf.js</code> and never uploaded to third-party AI services.</li>
+        <li><strong>In-Browser Processing:</strong> Plans you paste as text, and PDFs in the möbius template, are read directly inside your browser using self-hosted <code>pdf.js</code>. Nothing leaves your device for this.</li>
         <li><strong>Local Browser Storage (<code>IndexedDB</code> &amp; <code>localStorage</code>):</strong> Your parsed schedule events, personal entries, to-dos, language/theme preferences, and local Pro receipt state are stored directly on your device so the app works offline. You can clear or export this data at any time in <em>Settings</em>.</li>
+      </ul>
+
+      <h2>2a. möbius.ai (Optional AI Features)</h2>
+      <p>
+        möbius.ai is optional and off until you turn it on. It needs a möbius account (see section 3) and your explicit consent in the app. When it is on:
+      </p>
+      <ul>
+        <li><strong>What is sent:</strong> your chat message, today's date, and the titles and times of your events for the next 14 days; for plan import, the text or page images of the file you choose. Our server function in Frankfurt (Supabase, eu-central-1) forwards this to Anthropic's Claude API to produce the answer. Anthropic processes the request under its commercial terms and does not use it to train models.</li>
+        <li><strong>What is not stored:</strong> we do not store or log chat contents or files on our server. The server keeps only a daily counter per account (chats and file imports) to enforce usage limits. Results are stored on your device only.</li>
+        <li><strong>Identical files:</strong> a fingerprint (SHA-256 hash) of each imported file is kept on your device so the same file is not sent twice.</li>
+        <li><strong>Turning it off:</strong> switch möbius.ai off in <em>Account</em> at any time; the rule-based features keep working without any server.</li>
       </ul>
 
       <h2>3. Account &amp; Paddle Billing Data</h2>
       <p>
-        When you create an account or subscribe to <strong>möbius Pro</strong>, the following minimal data is processed
+        A möbius account is created with your e-mail address and a one-time login code (no password). Authentication is provided by Supabase in Frankfurt (EU); we store your e-mail address, login timestamps and whether an invitation code was redeemed. When you subscribe to <strong>möbius Pro</strong>, the following minimal data is processed
         to fulfill your subscription and provide self-service billing management (GDPR Art. 6(1)(b) — performance of a contract):
       </p>
       <ul>

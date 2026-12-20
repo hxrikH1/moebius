@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>möbius 40 Testsätze (Regel-Chat)</title>
+<script>localStorage.setItem('moebius-lang', 'de'); indexedDB.deleteDatabase('moebius');</script>
+</head><body class="dir-marke gr-drei farben-zwei"><div id="app"></div><pre id="out"></pre>
+<script src="../../docs/moebius/paddle-env.js"></script><script src="../../docs/moebius/tiers.js"></script><script src="../../docs/moebius/config.js"></script>
+<script src="../../docs/moebius/vendor/supabase.js"></script><script src="../../docs/moebius/db.js"></script><script src="../../docs/moebius/engine.js"></script>
+<script src="../../docs/moebius/pdf-parser.js"></script><script src="../../docs/moebius/billing.js"></script><script src="../../docs/moebius/auth.js"></script>
+<script src="../../docs/moebius/ai-import.js"></script><script src="../../docs/moebius/i18n.js"></script><script src="../../docs/moebius/core.js"></script>
+<script src="../../docs/moebius/views.js"></script><script src="../../docs/moebius/chat.js"></script><script src="../../docs/moebius/app.js"></script>
+<script>
+// 40 Sätze, wie Henrik sie sagen würde. Erwartung = Regex auf die Antwort (ohne Sternchen) oder auf die Karte.
+const S = [
+  ['Lauf Donnerstag 18 Uhr', /Eingetragen: Lauf am Donnerstag 18:00/],
+  ['Trag mir Krafttraining am Samstag um 10 ein', /Eingetragen: Krafttraining am Samstag 10:00/],
+  ['Zahnarzt Mittwoch 15 Uhr', /Eingetragen: Zahnarzt am Mittwoch 15:00/],
+  ['Jeden Dienstag 19 Uhr Fußball', /Eingetragen: Fußball am Dienstag 19:00.*jede Woche/],
+  ['Mathe Klausur am 15.1. um 8 Uhr', /Eingetragen: Mathe Klausur/],
+  ['Morgen 7 Uhr lockerer Lauf 30 Minuten', /Eingetragen: Lauf morgen 07:00–07:30/],
+  ['Schwimmen übermorgen von 17:30 bis 18:30', /Eingetragen: Schwimmen .* 17:30–18:30/],
+  ['Physio Freitag halb drei', /Eingetragen: Physio am Freitag 14:30/],
+  ['Kino mit Lena Samstag 20 Uhr', /Eingetragen: Kino .* 20:00/],
+  ['Lauf auf 19 Uhr', /Erledigt: Lauf liegt jetzt/],
+  ['eine Stunde später', /Erledigt: Lauf liegt jetzt .* 20:00/],
+  ['doch lieber 18:30', /Erledigt: Lauf liegt jetzt .* 18:30/],
+  ['verschieb das Krafttraining auf Sonntag', /Erledigt: Krafttraining liegt jetzt (am Sonntag|morgen|übermorgen)/],
+  ['Fußball fällt Dienstag aus', /Erledigt: Fußball fällt am Dienstag aus/],
+  ['rückgängig', /Zurückgenommen: Fußball/],
+  ['lösche den Zahnarzt', /Erledigt: Zahnarzt .* gelöscht|Zahnarzt fällt/],
+  ['Lauf gemacht', /Erledigt: Lauf ist abgehakt/],
+  ['jede Woche', /jeden \w+ um 18:30/],
+  ['Was steht morgen an?', /Morgen, .*: .*Termin/],
+  ['Und übermorgen?', /Übermorgen|Dienstag|Mittwoch/],
+  ['Wann habe ich diese Woche Zeit?', /freien Fenster/],
+  ['Habe ich Freitag um 17 Uhr Zeit?', /^(Ja|Nein)/],
+  ['Wann ist mein nächstes Training?', /Dein nächstes Training ist/],
+  ['Wann ist Physio?', /Physio ist am Freitag 14:30/],
+  ['Was kommt als nächstes?', /Als Nächstes kommt/],
+  ['Wie läuft meine Woche?', /Diese Woche:/],
+  ['Plane meine Trainingswoche', /schlage ich .*Einheit/],
+  ['nur 2 Einheiten', /schlage ich 2 Einheiten/],
+  ['ja', /Eingetragen: 2 Einheiten/],
+  ['rückgängig', /Zurückgenommen: 2 Einheiten/],
+  ['Plane nächste Woche 3 Läufe', /nächste Woche schlage ich 3 Einheiten/],
+  ['nein', /lasse es, wie es ist/],
+  ['Radfahren Sonntag', /Du hast keine Uhrzeit gesagt. Sonntag ist/],
+  ['lieber 16 Uhr', /Eingetragen: Radfahren .* 16:00/],
+  ['Was kannst du?', /Das kann ich für dich tun/],
+  ['Hallo', /Hallo Nina/],
+  ['Danke!', /Gern\./],
+  ['ok', /Wozu genau/],
+  ['Training', /nicht sicher, was du meinst|keinen Termin/],
+  ['blablabla', /nicht sicher, was du meinst/],
+];
+const out = []; window.addEventListener('error', e => out.push('WINDOW-ERROR ' + e.message));
+setTimeout(() => {
+  D.name = 'Nina'; D.onboarded = true; D.profil.sport = ['laufen', 'kraft']; D.profil.dauer = 45; D.profil.zeit = 'abends'; D.profil.frei = [5];
+  // feste Pflicht: Schule Mo–Fr 8–15
+  [0,1,2,3,4].forEach(w => D.events.push({ id: uid(), t: 'Schule', sub: 'Pflicht', k: 'pf', s: '08:00', e: '15:00', wd: w, from: plusTage(heuteIso(), -30), quelle: 'hand' }));
+  speichern(); A.scene = 'start'; render();
+  let ok = 0;
+  S.forEach(([satz, re], i) => { try { sende(satz, 'chat'); stromEnde(true); const m = D.msgs[D.msgs.length - 1]; const txt = m.text.replace(/\*\*/g, ''); const pass = re.test(txt); if (pass) ok++; out.push(`${pass ? 'ok  ' : 'FAIL'} ${String(i + 1).padStart(2)}. „${satz}“ → ${txt.split('\n')[0].slice(0, 110)}`); } catch (e) { out.push(`ERR  ${i + 1}. „${satz}“ → ${e.message}`); } });
+  out.unshift(`${ok}/${S.length} bestanden · ${heuteIso()} (${tagl(wd(heuteIso()))})`);
+  document.getElementById('out').textContent = out.join('\n');
+}, 700);
+</script></body></html>

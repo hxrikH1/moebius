@@ -71,7 +71,10 @@ function antwort(text) {
     if (!f && quellTag && a === 'move' && !zielTag) { f = findeTermin(such, null); if (f) { zielTag = quellTag; quellTag = null; } }
     if (!f && folge) { f = { e: kE }; if (a === 'move' && !zielTag && tnn.length) zielTag = tnn[0].date; }
     if (f) {
-      const z = zs.length ? zs[zs.length - 1] : null, ak = { art: a, s: a === 'move' && z ? z.s : null, date: zielTag, delta: a === 'move' ? delta : null };
+      const z = zs.length ? zs[zs.length - 1] : null;
+      // „auf Sonntag“ am Sonntagabend meint den nächsten Sonntag, nicht die vergangene Stunde heute
+      if (zielTag === h && f.e && (z ? z.s : min(f.e.s)) <= jetztMin()) zielTag = plusTage(h, 7);
+      const ak = { art: a, s: a === 'move' && z ? z.s : null, date: zielTag, delta: a === 'move' ? delta : null };
       if (f.mehrere) return { who: 'mb', text: 'Welchen Termin meinst du?', wahl: { id: uid(), ak, liste: f.mehrere.map(e => e.iid) } };
       return aendere(ak, f.e);
     }

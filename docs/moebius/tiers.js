@@ -14,12 +14,12 @@
   var TIERS = [
     {
       name: "Standard",
-      description: "100% local weekly PDF schedule parser, daily merged blocks, recovery windows & chat.",
+      description: "Your schedule on your device: read plans from text or the möbius PDF template, day and week view, rule-based chat, free-time sharing.",
       features: [
-        "Weekly PDF schedule parser (EN · DE · IT)",
-        "Daily training blocks & free recovery windows",
-        "Rule-based trilingual schedule chat & to-dos",
-        "Single-week load bar & single-week .ics export"
+        "Read plans from text or the möbius PDF template (EN · DE · IT)",
+        "Day and week view with free windows and overlap hints",
+        "Rule-based chat: enter, move, cancel, plan your training week",
+        "Share free time by link · single-week .ics export"
       ],
       priceId: {
         month: "pri_01m9r4ntj9d1a9jg0zz7t147wr",
@@ -28,12 +28,12 @@
     },
     {
       name: "Pro",
-      description: "7-day free trial · Multi-week load trends, custom club PDF profiles & batch .ics alerts.",
+      description: "7-day free trial · möbius.ai: chat and plan import by AI (PDF, photo), 8-week .ics export. Free forever with a waitlist invite.",
       features: [
         "7-day free trial included",
-        "6-Week Training-Load Trend Chart (Club + Personal hours)",
-        "Custom Club PDF Template Profiles (keyword rules & auto-mute)",
-        "Batch Multi-Week .ics Export with category filters & VALARM alerts"
+        "möbius.ai chat: free questions, longer requests, answers in your language",
+        "Plan import by AI: any PDF or photo of a timetable, shift or training plan",
+        "8-week .ics export for your calendar app"
       ],
       priceId: {
         month: "pri_01m9r4nsha8zy8y2yqaer2ynnp",
