@@ -1,0 +1,11 @@
+      // Beide Vorlagen zeigen den Code {{ .Token }} statt eines Links.
+      "template": {
+        "magic_link": {
+          "subject": "Dein möbius-Code: {{ .Token }}",
+          "content_path": "./supabase/templates/otp_code.html"
+        },
+        "confirmation": {
+          "subject": "Dein möbius-Code: {{ .Token }}",
+          "content_path": "./supabase/templates/otp_code.html"
+        }
+      }
