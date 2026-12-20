@@ -16,6 +16,7 @@ const html = () => root.innerHTML; const has = (s) => html().includes(s);
 function step(name, fn) { try { const r = fn(); if (r === false) log('FAIL', name); else log('ok', name, r === undefined ? '' : String(r).slice(0, 120)); } catch (e) { log('ERROR', name, e.message, (e.stack || '').split('\n')[1]); } }
 function chat(text) { sende(text, 'chat'); stromEnde(true); const m = D.msgs[D.msgs.length - 1]; return m.text.replace(/\*\*/g, '') + (m.tat ? ' [tat ' + m.tat.art + ']' : '') + (m.plan ? ' [plan ' + m.plan.items.length + ']' : '') + (m.prop ? ' [prop]' : '') + (m.neu ? ' [neu]' : '') + (m.wahl ? ' [wahl]' : ''); }
 setTimeout(() => {
+  D = leer(); A.scene = 'erststart'; A.es = { step: 0, termine: null }; render(); // frischer Stand, auch wenn ein anderer Test die Datenbank gefüllt hat
   step('boot: erststart', () => A.scene === 'erststart' && has('data-a="eszuhoeren"'));
   step('erzählung lesen', () => { const v = alltagLesen('Ich heiße Nina und gehe zur Schule, montags bis freitags von 8 bis 15 Uhr. Dienstags und donnerstags habe ich um 18 Uhr Fußball, sonntags laufe ich 45 Minuten. Samstag ist frei.'); return D.name + ' | ' + v.join(', ') + ' | termine ' + erzT().length; });
   step('es steps render', () => { for (let i = 0; i < 6; i++) { A.es.step = i; render(); } return has('data-a="esfertig"'); });
