@@ -14,9 +14,18 @@
     "email": {
       // Login per 6-stelligem Code (signInWithOtp + verifyOtp), kein Magic Link.
       "otp_length": 6,
-      "otp_expiry": 3600
-      // E-Mail-Vorlagen mit Code: erst möglich, wenn eigener SMTP (Brevo) eingetragen ist
-      // (Supabase Free erlaubt keine Vorlagen mit dem eingebauten Versand). Block folgt dann hier.
+      "otp_expiry": 3600,
+      // Beide Vorlagen zeigen den Code {{ .Token }} statt eines Links.
+      "template": {
+        "magic_link": {
+          "subject": "Dein möbius-Code: {{ .Token }}",
+          "content_path": "./supabase/templates/otp_code.html"
+        },
+        "confirmation": {
+          "subject": "Dein möbius-Code: {{ .Token }}",
+          "content_path": "./supabase/templates/otp_code.html"
+        }
+      }
     }
   }
 }
