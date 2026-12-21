@@ -7,7 +7,8 @@
   "use strict";
 
   var MAX_PAGES = 10;
-  var MAX_BYTES = 5 * 1024 * 1024;
+  var MAX_BYTES = 5 * 1024 * 1024; // PDFs
+  var MAX_PHOTO_BYTES = 25 * 1024 * 1024; // photos are downscaled before sending, so the original may be large
   var LONG_SIDE = 1500;
   var MIN_TEXT_CHARS = 80; // less than this on all pages → treat as scan
 
@@ -113,10 +114,10 @@
 
   // Prepare a File for the server: { hash, text, images, pages, kind }.
   function prepare(file) {
-    if (file.size > MAX_BYTES) return Promise.reject(new Error("too_big"));
+    var isPdf = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name);
+    if (file.size > (isPdf ? MAX_BYTES : MAX_PHOTO_BYTES)) return Promise.reject(new Error("too_big"));
     return file.arrayBuffer().then(function (buf) {
       return sha256Hex(buf).then(function (hash) {
-        var isPdf = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name);
         var p = isPdf ? readPdf(buf) : readImage(file);
         return p.then(function (r) { r.hash = hash; r.kind = isPdf ? "pdf" : "image"; return r; });
       });
@@ -131,5 +132,5 @@
     });
   }
 
-  root.MoebiusAiImport = { prepare: prepare, importPlan: importPlan, MAX_PAGES: MAX_PAGES, MAX_BYTES: MAX_BYTES };
+  root.MoebiusAiImport = { prepare: prepare, importPlan: importPlan, MAX_PAGES: MAX_PAGES, MAX_BYTES: MAX_BYTES, MAX_PHOTO_BYTES: MAX_PHOTO_BYTES };
 })(typeof globalThis !== "undefined" ? globalThis : window);

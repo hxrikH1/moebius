@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>möbius UI screens</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="../../docs/moebius/style.css">
+<script>localStorage.setItem('moebius-lang', new URLSearchParams(location.search).get('lang') || 'de'); indexedDB.deleteDatabase('moebius');</script>
+</head><body class="dir-marke gr-drei farben-zwei">
+<div id="app"></div>
+<script src="../../docs/moebius/paddle-env.js"></script><script src="../../docs/moebius/tiers.js"></script><script src="../../docs/moebius/config.js"></script>
+<script src="../../docs/moebius/vendor/supabase.js"></script><script src="../../docs/moebius/db.js"></script><script src="../../docs/moebius/engine.js"></script>
+<script src="../../docs/moebius/pdf-parser.js"></script><script src="../../docs/moebius/billing.js"></script><script src="../../docs/moebius/auth.js"></script>
+<script src="../../docs/moebius/ai-import.js"></script><script src="../../docs/moebius/i18n.js"></script><script src="../../docs/moebius/core.js"></script>
+<script src="../../docs/moebius/views.js"></script><script src="../../docs/moebius/chat.js"></script><script src="../../docs/moebius/app.js"></script>
+<script>
+/* sr=fake: nachgestellte Spracherkennung (liefert „Lauf Donnerstag 18 Uhr“) · sr=dead: die erste Instanz endet sofort ohne Ergebnis (prüft den Rückfall ohne Pegel) */
+(function () { const q = new URLSearchParams(location.search).get('sr'); if (!q) return; window.FAKE = { n: 0 };
+  window.SpeechRecognition = window.webkitSpeechRecognition = class { constructor() { FAKE.n++; this.n = FAKE.n; } start() { this._t = setTimeout(() => { if (q === 'dead' && this.n === 1) { this.onend && this.onend(); return; } const ev = { resultIndex: 0, results: [[{ transcript: 'Lauf Donnerstag 18 Uhr' }]] }; ev.results[0].isFinal = false; this.onresult && this.onresult(ev); setTimeout(() => { ev.results[0].isFinal = true; this.onresult && this.onresult(ev); }, 600); }, 300); } stop() { clearTimeout(this._t); } abort() { this.stop(); } };
+})();
+/* Bildschirm-Zustände für Screenshots (Handy-Layout). Aufruf: ui-screens.html?scene=chat&sprach=1&hoert=1&text=Lauf...
+ * Parameter: seed=0 (leer) · scene · sheet · step (erster Start) · sprach · hoert · text · user=1|pro · konto=email|code · fehler · lang */
+setTimeout(() => {
+  const q = new URLSearchParams(location.search), g = k => q.get(k);
+  D = leer(); A.scene = 'erststart'; A.es = { step: +(g('step') || 0), termine: null };
+  if (g('seed') !== '0') {
+    alltagLesen('Ich heiße Nina und gehe zur Schule, montags bis freitags von 8 bis 15 Uhr. Dienstags und donnerstags habe ich um 18 Uhr Fußball, sonntags laufe ich 45 Minuten. Samstag ist frei.');
+    esFertig('erz'); impEintragen(); A.toast = null;
+    if (g('scene') === 'chat') { ['Was steht morgen an?', 'Lauf Donnerstag 18 Uhr', 'Wann habe ich diese Woche Zeit?'].forEach(x => { sende(x, 'chat'); stromEnde(true); }); }
+    A.scene = 'start';
+  }
+  if (g('scene')) A.scene = g('scene');
+  A.sheet = g('sheet') || null;
+  if (g('sprach')) A.sprach = true;
+  if (g('hoert')) { A.hoert = true; A.mic = { gross: !!g('sprach') || A.scene === 'erststart', erz: A.scene === 'erststart', lk: g('sheet') === 'luecke' }; A.hoerText = g('text') || ''; }
+  if (g('user')) A.user = { email: 'nina@example.de', app_metadata: { invite_ok: g('user') === 'pro', pro: g('user') === 'pro' } };
+  if (g('konto')) { A.konto.step = g('konto'); A.konto.email = 'nina@example.de'; }
+  if (g('fehler')) A.konto.fehler = g('fehler');
+  if (g('sheet') === 'luecke') A.lk = { date: heuteIso(), von: 16 * 60, bis: 18 * 60, text: g('text') || '' };
+  if (g('sheet') === 'termin') A.form = { k: 'tr', date: heuteIso(), s: '17:00', e: '18:00' };
+  if (g('sheet') === 'import') A.imp = { step: 0, weg: '', text: '', items: [], ab: {}, woechentlich: true };
+  if (g('toast')) A.toast = { t: g('toast'), undo: true };
+  render(); document.body.setAttribute('data-ready', '1');
+  if (g('pegel')) { // Pegel-Probe: braucht Chrome mit --use-fake-device-for-media-stream; schreibt das Ergebnis nach data-pegel
+    A.hoert = true; A.mic = { gross: true }; render(); let maxH = 0;
+    pegelStart().then(ok => { const t0 = Date.now(); const mess = () => { root.querySelectorAll('.welle i').forEach(b => { maxH = Math.max(maxH, parseFloat(b.style.height) || 0); }); if (Date.now() - t0 < 1800) requestAnimationFrame(mess); else document.body.setAttribute('data-pegel', JSON.stringify({ ok, aus: PEGEL.aus, stream: !!PEGEL.stream, live: !!root.querySelector('.welle.live'), maxH, glatt: PEGEL.glatt, ring: root.querySelector('.sp-mic') && root.querySelector('.sp-mic').style.getPropertyValue('--pegel') })); }; mess(); });
+  }
+}, 900);
+</script></body></html>

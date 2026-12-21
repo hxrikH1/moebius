@@ -11,6 +11,8 @@ const MAX_PAGES = 10;
 const MAX_TEXT_CHARS = 60_000; // ~15k tokens
 const MAX_IMAGE_B64 = 1_400_000; // ~1 MB per image after client-side downscale
 const MAX_TOTAL_BYTES = 5 * 1024 * 1024;
+// Thinking counts too: a normal timetable (29 entries) needs 5k-7.5k. Above ~21k the SDK requires streaming.
+const MAX_OUTPUT_TOKENS = 16_000;
 
 type ImageIn = { media_type: "image/jpeg" | "image/png" | "image/webp"; data: string };
 type Body = {
@@ -134,7 +136,7 @@ Deno.serve(async (req) => {
 
     const response = await anthropic.messages.create({
       model: MODEL,
-      max_tokens: 4096,
+      max_tokens: MAX_OUTPUT_TOKENS,
       output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
       system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content }],
@@ -143,7 +145,11 @@ Deno.serve(async (req) => {
     const count = await bumpUsage(admin, user.id, "pdf", response.usage);
 
     if (response.stop_reason === "refusal") throw new HttpError(422, "refusal", "model refused");
-    if (response.stop_reason === "max_tokens") throw new HttpError(422, "pdf_too_big", "output truncated");
+    if (response.stop_reason === "max_tokens") {
+      // counters only, never plan content
+      console.error(`plan-import truncated: output_tokens=${response.usage.output_tokens} max=${MAX_OUTPUT_TOKENS} images=${body.images?.length ?? 0} text_chars=${body.text?.length ?? 0}`);
+      throw new HttpError(422, "plan_too_long", "output truncated");
+    }
 
     const raw = response.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
     const plan = sanitize(JSON.parse(raw) as Plan);

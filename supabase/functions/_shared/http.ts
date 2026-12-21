@@ -75,6 +75,16 @@ export const MSG: Record<string, Record<Lang, string>> = {
     en: "The plan is too large: at most 10 pages and 5 MB.",
     it: "Il piano è troppo grande: al massimo 10 pagine e 5 MB.",
   },
+  plan_too_long: {
+    de: "Dein Plan hat zu viele Termine auf einmal. Lies ihn in Teilen ein.",
+    en: "Your plan has too many events at once. Import it in parts.",
+    it: "Il tuo piano ha troppi eventi in una volta. Importalo in più parti.",
+  },
+  answer_too_long: {
+    de: "Das war zu viel auf einmal. Frag mich bitte in kleineren Schritten.",
+    en: "That was too much at once. Please ask me in smaller steps.",
+    it: "Era troppo in una volta. Chiedimelo in passi più piccoli.",
+  },
   bad_request: {
     de: "Die Anfrage war unvollständig. Bitte noch einmal versuchen.",
     en: "The request was incomplete. Please try again.",

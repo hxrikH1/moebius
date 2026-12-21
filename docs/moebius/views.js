@@ -49,9 +49,9 @@ function unten(sc) {
   const tb = (id, icn, n) => `<button class="tab ${sc === id ? 'on' : ''}" ${sc === id ? 'aria-current="page"' : ''} data-go="${id}">${ic(icn)}${n}</button>`;
   return `<nav class="tabs" data-area="tabs"><button class="tab ${sc === 'start' ? 'on' : ''}" data-go="start">${ic('heute')}${t('tab_today')}</button>${tb('woche', 'woche', t('tab_week'))}<button class="tab ki ${sc === 'chat' ? 'on' : ''}" data-a="sprich" aria-label="${t('ki_speak')}">${INF}${KI}</button>${tb('einlesen', 'doc', t('tab_plans'))}${tb('zusammen', 'leute', t('tab_together'))}</nav>`;
 }
-function eingabe(ph, cls = '') {
+function eingabe(ph, cls = '', hinten = false) { // hinten = nur Kulisse hinter dem Chat, darf nicht als Eingabefeld gefunden werden
   const strom = !!A.strom && A.scene === 'chat';
-  return `<div class="eing ${cls} l-rand r-hauch ${A.tmp.chat ? '' : 'ohne'}" data-area="eingabe"><input placeholder="${esc(ph || t('message_to'))}" value="${esc(A.tmp.chat || '')}" aria-label="${t('message_to')}" enterkeyhint="send" autocomplete="off" data-chatinput><button class="mic m-schlicht" data-a="mic" aria-label="${t('speak')}">${ic('mic')}</button>${strom ? `<button class="send stopp" data-a="stopp" aria-label="${t('stop_answer')}">${ic('stop')}</button>` : `<button class="send" data-a="send" aria-label="${t('send')}">${ic('send')}</button>`}</div>`;
+  return `<div class="eing ${cls} l-rand r-hauch ${A.tmp.chat ? '' : 'ohne'}" data-area="eingabe"><input placeholder="${esc(ph || t('message_to'))}" value="${esc(A.tmp.chat || '')}" aria-label="${t('message_to')}" enterkeyhint="send" autocomplete="off" ${hinten ? '' : 'data-chatinput'}><button class="mic m-schlicht" data-a="mic" aria-label="${t('speak')}">${ic('mic')}</button>${strom ? `<button class="send stopp" data-a="stopp" aria-label="${t('stop_answer')}">${ic('stop')}</button>` : `<button class="send" data-a="send" aria-label="${t('send')}">${ic('send')}</button>`}</div>`;
 }
 function ersteSchritte() { return `<div class="karte los"><h3>${t('plan_empty_title')}</h3><p>${t('plan_empty_text')}</p><div class="menu"><button data-a="sprich">${ic('mic')}${t('just_say')}<small>${t('just_say_ex')}</small></button><button data-a="impneu">${ic('text')}${t('read_plan')}<small>${t('read_plan_sub')}</small></button><button data-a="schnell">${ic('plus')}${t('enter')}</button></div></div>`; }
 function wochenleiste() {
@@ -86,7 +86,7 @@ function startTitel() {
   return `<div class="marke"><span class="wort gross">${INF}möbius</span></div><h1>${g}</h1><div class="satz">${datum} · ${tagSatz(d)}</div>`;
 }
 function seiteStart(ohneBlatt) {
-  return `${kopf(startTitel())}<div class="inhalt" data-area="inhalt">${hinweisZeile()}${wochenleiste()}<div class="tagw ${A.wisch ? 'w-' + A.wisch : ''}">${tagesansicht(A.tag)}</div></div><div class="ki-unten" data-area="ki">${eingabe(t('ask_ki'))}</div>${unten('start')}${ohneBlatt ? '' : blatt()}`;
+  return `${kopf(startTitel())}<div class="inhalt" data-area="inhalt">${hinweisZeile()}${wochenleiste()}<div class="tagw ${A.wisch ? 'w-' + A.wisch : ''}">${tagesansicht(A.tag)}</div></div><div class="ki-unten" data-area="ki">${eingabe(t('ask_ki'), '', !!ohneBlatt)}</div>${unten('start')}${ohneBlatt ? '' : blatt()}`;
 }
 // ---------- Woche ----------
 function seiteWoche() {
@@ -151,6 +151,13 @@ function planBlock(p) {
   const fuss = p.zurueck ? `<span class="status aus"><i></i>${t('undone')}</span>` : p.applied ? `<span class="status"><i></i>${t('entered_n', { n: p.n })}</span><button class="kn drei klein" data-pzundo="${p.id}">${ic('undo')}${t('undo')}</button><button class="kn klein zwei" data-go="woche">${t('week_view')}</button>` : p.weg ? `<span class="status aus"><i></i>${t('discarded')}</span>` : `<button class="kn klein" data-pzok="${p.id}" ${aktiv ? '' : 'disabled'}>${aktiv === p.items.length ? t('enter_all') : t('enter_n', { n: aktiv })}</button><button class="kn klein zwei" data-pzweg="${p.id}">${t('discard')}</button>`;
   return `<div class="vs">${zeilen}<div class="reihe" style="margin-top:10px">${fuss}</div></div>`;
 }
+// Vorschau für „ganzen Plan verschieben“: alter und neuer Beginn, erst der Tipp ändert etwas
+const tagKw = d => `${tage(wd(d))} ${datumKurz(d)} (${t('cw')} ${kw(d)})`;
+function pvBlock(p) {
+  const da = D.plans.some(x => x.id === p.planId);
+  const fuss = p.zurueck ? `<span class="status aus"><i></i>${t('undone')}</span>` : p.applied ? `<span class="status"><i></i>${t('moved_label')}</span>${da ? `<button class="kn drei klein" data-pvundo="${p.id}">${ic('undo')}${t('undo')}</button>` : ''}<button class="kn klein zwei" data-go="woche">${t('week_view')}</button>` : p.weg || !da ? `<span class="status aus"><i></i>${t('discarded')}</span>` : `<button class="kn klein" data-pvok="${p.id}">${t('ev_move')}</button><button class="kn klein zwei" data-pvweg="${p.id}">${t('cancel')}</button>`;
+  return `<div class="vs"><div class="vn">${ic('doc')}${esc(p.name)} <span class="pf">${tn('events', p.n)}</span></div><p class="warum">${t('pv_start')} <s>${tagKw(p.alt)}</s> → <b>${tagKw(p.neu)}</b></p><div class="reihe">${fuss}</div></div>`;
+}
 function msgHtml(m, i) {
   const neu = A.neu && A.neu.msgAb != null && i >= A.neu.msgAb ? 'ein' : '';
   if (m.who === 'me') return `<div class="m me ${neu}"><div class="ak">${esc(m.text)}</div></div>`;
@@ -165,7 +172,8 @@ function msgHtml(m, i) {
   if (m.tat) inner += tatBlock(m.tat);
   if (m.wahl) inner += wahlBlock(m.wahl);
   if (m.plan) inner += planBlock(m.plan);
-  if (m.ki) inner += `<div class="kifuss"><span class="kitag">${ic('spark')}${t('answer_from_ki')}</span>${i === D.msgs.length - 1 ? `<span class="kiakt"><button data-a="kopie" data-id="${m.id}" aria-label="${t('copy_answer')}">${ic('copy')}</button>${m.taten ? '' : `<button data-a="kineu" aria-label="${t('answer_again')}">${ic('neu')}</button>`}</span>` : ''}</div>`;
+  if (m.pv) inner += pvBlock(m.pv);
+  if (m.ki) inner += `<div class="kifuss"><span class="kitag">${ic('spark')}${t('answer_from_ki')}</span>${i === D.msgs.length - 1 ? `<span class="kiakt"><button data-a="kopie" data-id="${m.id}" aria-label="${t('copy_answer')}">${ic('copy')}</button>${m.taten || m.pv ? '' : `<button data-a="kineu" aria-label="${t('answer_again')}">${ic('neu')}</button>`}</span>` : ''}</div>`;
   return `<div class="m mb ${neu}"><span class="av">${INF}</span><div class="ak" aria-live="polite">${inner}</div></div>`;
 }
 function chips() {
@@ -229,12 +237,12 @@ function kontoBlatt() {
   const k = A.konto, u = A.user, err = k.fehler ? `<p class="fehler">${esc(k.fehler)}</p>` : '';
   if (!authDa()) return wrap(t('acc_title'), `<p class="mute">${t('acc_not_configured')}</p>`);
   if (!u) {
-    if (k.step === 'code') return wrap(t('acc_title'), `<p class="mute" style="margin:0 0 12px">${esc(t('acc_code_sent', { email: k.email }))}</p><input class="feld code-feld" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="••••••" aria-label="${t('acc_code')}" value="${esc(A.tmp.code || '')}" data-codeinput>${err}`, `<button class="kn zwei" data-a="kontoemail">${t('acc_other_email')}</button><button class="kn" data-a="kontocode" ${k.busy ? 'disabled' : ''}>${t('acc_verify')}</button>`);
+    if (k.step === 'code') return wrap(t('acc_title'), `<p class="mute" style="margin:0 0 12px">${esc(t('acc_code_sent', { email: k.email }))}</p><input class="feld code-feld" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="••••••" aria-label="${t('acc_code')}" value="${esc(A.tmp.code || '')}" data-codeinput>${err}<button class="kn drei klein" data-a="kontosenden" ${k.busy ? 'disabled' : ''} style="margin-top:10px">${t('acc_resend')}</button>`, `<button class="kn zwei" data-a="kontoemail">${t('acc_other_email')}</button><button class="kn" data-a="kontocode" ${k.busy ? 'disabled' : ''}>${t('acc_verify')}</button>`);
     return wrap(t('acc_title'), `<p class="mute" style="margin:0 0 12px">${t('acc_text')}</p><input class="feld" type="email" inputmode="email" autocomplete="email" placeholder="${t('acc_email')}" aria-label="${t('acc_email')}" value="${esc(k.email || '')}" data-emailinput>${err}`, `<button class="kn breit" data-a="kontosenden" ${k.busy ? 'disabled' : ''}>${t('acc_send_code')}</button>`);
   }
   const inv = window.MoebiusAuth.hasInvite(u), pro = isPro();
   const kopfZ = `<div class="konto-zeile ${inv ? 'an' : ''}"><i></i><span>${esc(t('acc_logged_in', { email: u.email || '' }))}</span>${pro ? `<b>Pro</b>` : ''}</div>`;
-  const invite = inv ? `<p class="mute" style="margin:0 0 10px">${t('acc_ki_ready')}</p>` : `<h3 class="pfh">${t('acc_invite')}</h3><p class="mute klein" style="margin:0 0 8px">${t('acc_invite_text')}</p><input class="feld" placeholder="${t('acc_invite_ph')}" aria-label="${t('acc_invite')}" autocapitalize="characters" value="${esc(A.tmp.invite || '')}" data-inviteinput>${err}<button class="kn klein" data-a="kontoinvite" ${k.busy ? 'disabled' : ''} style="margin-bottom:14px">${t('acc_redeem')}</button>`;
+  const invite = inv ? (kiAn() ? `<p class="mute" style="margin:0 0 10px">${t('acc_ki_ready')}</p>` : '') : `<h3 class="pfh">${t('acc_invite')}</h3><p class="mute klein" style="margin:0 0 8px">${t('acc_invite_text')}</p><input class="feld" placeholder="${t('acc_invite_ph')}" aria-label="${t('acc_invite')}" autocapitalize="characters" value="${esc(A.tmp.invite || '')}" data-inviteinput>${err}<button class="kn klein" data-a="kontoinvite" ${k.busy ? 'disabled' : ''} style="margin-bottom:14px">${t('acc_redeem')}</button>`;
   const schalter = inv ? `<div class="menu"><button data-a="kiwechsel" role="switch" aria-checked="${kiAn()}">${ic('spark')}${t('acc_ki_switch')}<small>${kiAn() ? t('acc_ki_switch_sub_on') : t('acc_ki_switch_sub_off')}</small></button></div>${D.kiConsent ? '' : `<label class="einwill"><button class="ck ${D.kiConsent ? 'on' : ''}" role="checkbox" aria-checked="${!!D.kiConsent}" data-a="kian">${ic('check')}</button><span>${t('acc_consent')}</span></label>`}${A.kiLimit ? `<p class="mute klein" style="margin:8px 0 0">${t('acc_usage', A.kiLimit)}</p>` : ''}` : '';
   return wrap(t('acc_title'), `${kopfZ}${invite}${schalter}`, `<button class="kn zwei" data-a="kontoaus">${ic('out')}${t('acc_logout')}</button><button class="kn" data-a="blattzu">${t('finish')}</button>`);
 }

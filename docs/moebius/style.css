@@ -590,3 +590,16 @@ textarea.feld.text { width: 100%; min-height: 84px; resize: none; line-height: 1
 @keyframes wrechts { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tagw.w-links, .tagw.w-rechts { animation: none; } }
 .screen.es-screen { overflow: hidden; }
+
+/* ---- 21.12.2026: Sprachanzeige folgt der Stimme, Chat-Leiste über dem Home-Balken ---- */
+/* Mit Pegel (app.js setzt .live und die Höhen) steht die Schleife still; ohne Mikro-Zugriff läuft sie weiter. */
+.welle.live i { animation: none; transition: height .09s linear; }
+.sp-mic { transition: box-shadow .1s linear, transform .1s linear, opacity .12s ease; }
+.sprach.an .sp-mic { box-shadow: 0 0 0 calc(3px + var(--pegel, 0) * 26px) rgba(18,184,134, calc(.14 + var(--pegel, 0) * .14)); transform: scale(calc(1 + var(--pegel, 0) * .08)); }
+.sprach.an .sp-mic:active { transform: scale(.96); }
+.sprach.an .sp-mic svg { transition: transform .1s linear; transform: scale(calc(1 + var(--pegel, 0) * .12)); }
+.hoer .welle, .sprach .welle { height: 32px; }
+/* Im Chat-Blatt liegen Leiste und Sprachbereich ganz unten: Platz für den Home-Balken des iPhones. */
+.blatt .chat .eing { margin-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.blatt .sprach { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: reduce) { .welle.live i { transition: none; } .sprach.an .sp-mic, .sprach.an .sp-mic svg { transition: none; transform: none; } }

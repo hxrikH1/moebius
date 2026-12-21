@@ -79,7 +79,7 @@
         möbius.ai is optional and off until you turn it on. It needs a möbius account (see section 3) and your explicit consent in the app. When it is on:
       </p>
       <ul>
-        <li><strong>What is sent:</strong> your chat message, today's date, and the titles and times of your events for the next 14 days; for plan import, the text or page images of the file you choose. Our server function in Frankfurt (Supabase, eu-central-1) forwards this to Anthropic's Claude API to produce the answer. Anthropic processes the request under its commercial terms and does not use it to train models.</li>
+        <li><strong>What is sent:</strong> your chat message, today's date, and the titles and times of your events for the current week and the next 14 days, and the names of your imported plans; for plan import, the text or page images of the file you choose. Our server function in Frankfurt (Supabase, eu-central-1) forwards this to Anthropic's Claude API to produce the answer. Anthropic processes the request under its commercial terms and does not use it to train models.</li>
         <li><strong>What is not stored:</strong> we do not store or log chat contents or files on our server. The server keeps only a daily counter per account (chats and file imports) to enforce usage limits. Results are stored on your device only.</li>
         <li><strong>Identical files:</strong> a fingerprint (SHA-256 hash) of each imported file is kept on your device so the same file is not sent twice.</li>
         <li><strong>Turning it off:</strong> switch möbius.ai off in <em>Account</em> at any time; the rule-based features keep working without any server.</li>

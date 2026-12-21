@@ -141,6 +141,49 @@ function tatZurueck(u) { D.events = D.events.filter(x => !u.neu.includes(x.id));
 function tatUndo(id) { const x = alleTaten().find(x => x.id === id); if (!x || x.zurueck) return; tatZurueck(x.u); x.zurueck = true; speichern(); }
 const alleTaten = () => D.msgs.flatMap(m => [m.tat, ...(m.taten || [])].filter(Boolean));
 const ueberschneidung = e => e ? inst(e.date).find(x => x.id !== e.id && !x.off && ueberlappt(x, e)) : null;
+// ---------- Ganzen eingelesenen Plan verschieben (alle Termine mit quelle = id des Plans) ----------
+// Nächstes Vorkommen ab einem Tag (wöchentlich) oder einfach das Datum (einmalig); null, wenn die Reihe vorbei ist
+function erstesAb(e, ab) {
+  if (e.wd === undefined) return e.date;
+  const s = e.from && e.from > ab ? e.from : ab, d = plusTage(s, (e.wd - wd(s) + 7) % 7);
+  return e.until && d > e.until ? null : d;
+}
+// Was mitwandert: laufende Reihen und einmalige Termine ab dieser Woche. Liegt alles weiter zurück, der ganze Plan.
+function planTermine(id) {
+  const h = heuteIso(), mo = montag(h), evs = D.events.filter(e => e.quelle === id && erstesAb(e, h)), neu = evs.filter(e => e.wd !== undefined || e.date >= mo);
+  return neu.length ? neu : evs;
+}
+const planBeginn = evs => evs.map(e => erstesAb(e, heuteIso())).sort()[0];
+function planVorschau(id, n) {
+  const p = D.plans.find(x => x.id === id); if (!p) return { fehler: 'plan_id unbekannt' };
+  if (!Number.isInteger(n) || !n || Math.abs(n) > 366) return { fehler: 'tage ungültig' };
+  const evs = planTermine(id); if (!evs.length) return { fehler: 'der Plan hat keine Termine mehr' };
+  const alt = planBeginn(evs), neu = plusTage(alt, n); if (n < 0 && neu < heuteIso()) return { fehler: 'der neue Beginn läge in der Vergangenheit' };
+  return { id: uid(), planId: id, name: p.name, n: evs.length, tage: n, alt, neu, applied: false };
+}
+function planSchieben(v) {
+  if (v.applied || v.weg) return false;
+  const h = heuteIso(), evs = planTermine(v.planId); if (!evs.length || !D.plans.some(p => p.id === v.planId)) return false;
+  const dt = (l, ok = () => true) => (l || []).filter(ok).map(d => plusTage(d, v.tage)), mv = (m, ok = () => true) => Object.fromEntries(Object.entries(m || {}).filter(([d]) => ok(d)).map(([d, z]) => [plusTage(d, v.tage), z]));
+  v.u = { ids: D.events.filter(e => e.quelle === v.planId).map(e => e.id), alle: JSON.parse(JSON.stringify(evs)) };
+  evs.forEach(e => {
+    if (e.wd === undefined) { e.date = plusTage(e.date, v.tage); e.skip = dt(e.skip); e.moves = mv(e.moves); e.done = []; return; }
+    const neu = plusTage(erstesAb(e, h), v.tage), start = { from: neu, wd: wd(neu), ...(e.until ? { until: plusTage(e.until, v.tage) } : {}), done: [] };
+    if (erstesAb(e, e.from || h) < h) { // Die Reihe läuft schon: Vergangenes bleibt stehen, der Rest beginnt neu
+      D.events.push({ ...JSON.parse(JSON.stringify(e)), ...start, id: uid(), skip: dt(e.skip, d => d >= h), moves: mv(e.moves, d => d >= h) }); e.until = plusTage(h, -1);
+    } else Object.assign(e, start, { skip: dt(e.skip), moves: mv(e.moves) });
+  });
+  planTatenFest(v); v.applied = true; speichern(); return true;
+}
+function planZurueck(v) {
+  if (!v.applied || v.zurueck || !D.plans.some(p => p.id === v.planId)) return false;
+  D.events = D.events.filter(e => e.quelle !== v.planId || v.u.ids.includes(e.id));
+  v.u.alle.forEach(a => { const i = D.events.findIndex(e => e.id === a.id); if (i >= 0) D.events[i] = JSON.parse(JSON.stringify(a)); });
+  planTatenFest(v); v.zurueck = true; speichern(); return true;
+}
+// Ältere Einzel-Änderungen an diesen Terminen lassen sich danach nicht mehr einzeln zurücknehmen (sie kennen nur das alte Datum)
+function planTatenFest(v) { alleTaten().forEach(x => { if (x.u && (v.u.ids.includes(x.u.evId) || x.u.neu.some(i => v.u.ids.includes(i)))) x.fest = true; }); }
+const pvFinde = id => { const m = D.msgs.find(y => y.pv && y.pv.id === id); return m ? m.pv : null; };
 const LAST = () => ['', t('load_1'), t('load_2'), t('load_3')];
 function fuehreAus(ak, e) {
   const ev = D.events.find(x => x.id === e.id); if (!ev) return { who: 'mb', text: t('r_not_found') };

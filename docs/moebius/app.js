@@ -18,7 +18,7 @@ function zeichne() {
 function render() {
   const akt = document.activeElement, fokus = akt && root.contains(akt) ? { sel: akt.getAttribute('data-f') ? `[data-f="${akt.getAttribute('data-f')}"]` : akt.hasAttribute('data-chatinput') ? '[data-chatinput]' : akt.hasAttribute('data-imptext') ? '[data-imptext]' : akt.hasAttribute('data-emailinput') ? '[data-emailinput]' : akt.hasAttribute('data-codeinput') ? '[data-codeinput]' : akt.hasAttribute('data-inviteinput') ? '[data-inviteinput]' : akt.hasAttribute('data-linkinput') ? '[data-linkinput]' : akt.getAttribute('data-ft') ? `[data-ft="${akt.getAttribute('data-ft')}"]` : null, s: akt.selectionStart, e: akt.selectionEnd } : null;
   const scroll = {}; root.querySelectorAll('[data-area]').forEach(el => { if (el.scrollTop) scroll[el.dataset.area] = el.scrollTop; });
-  root.innerHTML = `<div class="screen ${A.scene === 'erststart' ? 'es-screen' : ''}">${zeichne()}${hoerBlock()}${toast()}</div>`;
+  root.innerHTML = `<div class="screen sc-${A.scene} ${A.scene === 'erststart' ? 'es-screen' : ''}">${zeichne()}${hoerBlock()}${toast()}</div>`;
   root.querySelectorAll('[data-area]').forEach(el => { if (scroll[el.dataset.area] && el.dataset.area !== 'verlauf') el.scrollTop = scroll[el.dataset.area]; });
   const v = root.querySelector('.verlauf'); if (v) { v.scrollTop = A.unten || !scroll.verlauf ? v.scrollHeight : scroll.verlauf; A.unten = false; }
   if (fokus && fokus.sel) { const el = root.querySelector(fokus.sel); if (el) { el.focus({ preventScroll: true }); try { if (fokus.s != null) el.setSelectionRange(fokus.s, fokus.e); } catch (e) { /* type=date/time */ } } }
@@ -31,20 +31,63 @@ function zu() { micStop(); A.sheet = null; A.form = null; A.lk = null; if (A.imp
 
 // ---------- Mikro ----------
 // webkitSpeechRecognition: hört zu, Zwischenstand landet in A.hoerText. Ziel: chat (Leiste) · gross (Sprachbereich/Erzählung) · ft:k1 (Feld) · lk (Lücke)
+// Dazu der Pegel: ein AnalyserNode misst die Lautstärke, die Wellenbalken und der Mikro-Ring folgen der Stimme (statt einer festen Schleife).
+const PEGEL = { ctx: null, an: null, stream: null, buf: null, raf: 0, hist: [0, 0, 0, 0, 0], glatt: 0, aus: false };
+function pegelStart() {
+  if (PEGEL.aus || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.resolve(false);
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { PEGEL.aus = true; return Promise.resolve(false); }
+  try { if (!PEGEL.ctx) PEGEL.ctx = new AC(); if (PEGEL.ctx.state === 'suspended') PEGEL.ctx.resume().catch(() => { }); } catch (e) { PEGEL.aus = true; return Promise.resolve(false); } // im Klick anlegen, sonst bleibt er auf iOS stumm
+  return navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+    if (!A.hoert) { stream.getTracks().forEach(t0 => t0.stop()); return false; }
+    PEGEL.an = PEGEL.ctx.createAnalyser(); PEGEL.an.fftSize = 512; PEGEL.an.smoothingTimeConstant = .5; PEGEL.buf = new Uint8Array(PEGEL.an.fftSize);
+    PEGEL.ctx.createMediaStreamSource(stream).connect(PEGEL.an); PEGEL.stream = stream; pegelLoop(); return true;
+  }).catch(() => { PEGEL.aus = true; return false; });
+}
+function pegelLoop() {
+  cancelAnimationFrame(PEGEL.raf);
+  const tick = () => {
+    if (!A.hoert || !PEGEL.an) { pegelStop(); return; }
+    PEGEL.an.getByteTimeDomainData(PEGEL.buf); let q = 0; for (let i = 0; i < PEGEL.buf.length; i++) { const v = (PEGEL.buf[i] - 128) / 128; q += v * v; }
+    const rms = Math.sqrt(q / PEGEL.buf.length), p = Math.min(1, Math.max(0, (rms - .008) * 7)); // 0 = still, 1 = laut
+    PEGEL.hist.push(p); PEGEL.hist.shift(); PEGEL.glatt = Math.max(p, PEGEL.glatt * .82);
+    const h = PEGEL.hist, folge = [h[2], h[3], h[4], h[3], h[2]]; // neuester Wert in der Mitte
+    root.querySelectorAll('.welle').forEach(w => { w.classList.add('live'); const b = w.children; for (let i = 0; i < b.length; i++) b[i].style.height = Math.round(6 + (folge[i] || 0) * 24) + 'px'; });
+    root.querySelectorAll('.sp-mic').forEach(b => b.style.setProperty('--pegel', PEGEL.glatt.toFixed(3)));
+    PEGEL.raf = requestAnimationFrame(tick);
+  };
+  PEGEL.raf = requestAnimationFrame(tick);
+}
+function pegelStop() {
+  cancelAnimationFrame(PEGEL.raf); PEGEL.raf = 0; PEGEL.hist = [0, 0, 0, 0, 0]; PEGEL.glatt = 0;
+  if (PEGEL.stream) { PEGEL.stream.getTracks().forEach(t0 => t0.stop()); PEGEL.stream = null; }
+  if (PEGEL.an) { try { PEGEL.an.disconnect(); } catch (e) { /* ignore */ } PEGEL.an = null; }
+  root.querySelectorAll('.welle.live').forEach(w => { w.classList.remove('live'); for (const b of w.children) b.style.height = ''; });
+  root.querySelectorAll('.sp-mic').forEach(b => b.style.removeProperty('--pegel'));
+}
 function micStart(ziel) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { A.micFehler = t('mic_unsupported'); zeigeToast(t('mic_unsupported')); render(); return; }
   micStop(true);
-  const r = new SR(); r.lang = t('speechLang'); r.interimResults = true; r.continuous = ziel.gross || ziel.lk || false; r.maxAlternatives = 1;
-  A.mic = ziel; A.hoert = true; A.hoerText = ''; A.micFehler = ''; SRX = r;
+  A.mic = ziel; A.hoert = true; A.hoerText = ''; A.micFehler = '';
   let fertig = '';
-  r.onresult = ev => { let zwischen = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i][0].transcript; if (ev.results[i].isFinal) fertig += (fertig ? ' ' : '') + x.trim(); else zwischen += x; } A.hoerText = (fertig + ' ' + zwischen).trim(); const el = root.querySelector('[data-hoertext]'); if (el) el.textContent = A.hoerText; else render(); };
-  r.onerror = ev => { if (ev.error === 'no-speech' || ev.error === 'aborted') return; A.micFehler = ev.error === 'not-allowed' ? t('mic_denied') : t('mic_error'); micStop(); render(); };
-  r.onend = () => { if (SRX !== r) return; if (A.mic && (A.mic.gross || A.mic.lk) && A.hoert && !A.mic.ende) { try { r.start(); return; } catch (e) { /* fällt durch */ } } micFertig(); };
-  try { r.start(); } catch (e) { A.micFehler = t('mic_error'); A.hoert = false; A.mic = null; }
+  const los = () => { // Erkennung starten; nach dem Pegel, damit beide sauber ans Mikro kommen
+    if (A.mic !== ziel || !A.hoert) return;
+    const r = new SR(); r.lang = t('speechLang'); r.interimResults = true; r.continuous = ziel.gross || ziel.lk || false; r.maxAlternatives = 1; SRX = r;
+    const t0 = Date.now(); let hatte = false;
+    r.onresult = ev => { hatte = true; let zwischen = ''; for (let i = ev.resultIndex; i < ev.results.length; i++) { const x = ev.results[i][0].transcript; if (ev.results[i].isFinal) fertig += (fertig ? ' ' : '') + x.trim(); else zwischen += x; } A.hoerText = (fertig + ' ' + zwischen).trim(); const el = root.querySelector('[data-hoertext]'); if (el) el.textContent = A.hoerText; else render(); };
+    r.onerror = ev => { if (ev.error === 'no-speech' || ev.error === 'aborted') return; A.micFehler = ev.error === 'not-allowed' ? t('mic_denied') : t('mic_error'); micStop(); render(); };
+    r.onend = () => {
+      if (SRX !== r) return;
+      if (!hatte && Date.now() - t0 < 1500 && PEGEL.stream && !ziel.ohnePegel) { ziel.ohnePegel = true; PEGEL.aus = true; pegelStop(); los(); return; } // Browser verträgt Pegel + Erkennung nicht zugleich: ohne Pegel neu
+      if (A.mic && (A.mic.gross || A.mic.lk) && A.hoert && !A.mic.ende) { try { r.start(); return; } catch (e) { /* fällt durch */ } }
+      micFertig();
+    };
+    try { r.start(); } catch (e) { A.micFehler = t('mic_error'); A.hoert = false; A.mic = null; SRX = null; render(); }
+  };
   render();
+  pegelStart().then(los, los);
 }
-function micStop(still) { const r = SRX; SRX = null; if (r) { try { r.onend = null; r.stop(); } catch (e) { /* ignore */ } } A.hoert = false; const z = A.mic; A.mic = null; if (!still && z) render(); return z; }
+function micStop(still) { const r = SRX; SRX = null; if (r) { try { r.onend = null; r.stop(); } catch (e) { /* ignore */ } } A.hoert = false; pegelStop(); const z = A.mic; A.mic = null; if (!still && z) render(); return z; }
 function micFertig() {
   const z = A.mic, text = (A.hoerText || '').trim(); if (z) z.ende = true; micStop(true); A.hoerText = '';
   if (!z) { render(); return; }
@@ -149,29 +192,39 @@ function planWeg(id) {
 }
 
 // ---------- Konto, KI-Einwilligung, Pro ----------
+// Supabase meldet Fehler auf Englisch (err.code). Hier wird daraus ein Satz in der Sprache der App.
+function authFehler(err, sonst) {
+  const code = err && (err.code || err.error) || '', msg = err && err.message || '';
+  if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit' || /after (\d+) seconds/.test(msg)) { const m = msg.match(/after (\d+) seconds/); return t('acc_err_rate', { s: m ? m[1] : 60 }); }
+  if (code === 'otp_expired' || code === 'otp_disabled' || /expired or is invalid/i.test(msg)) return t('acc_err_code');
+  if (code === 'email_address_invalid' || code === 'validation_failed' || /valid email/i.test(msg)) return t('acc_err_email');
+  if (code === 'email_provider_disabled' || code === 'signup_disabled') return t('acc_err_send');
+  if (!code && /fetch|network|load failed/i.test(msg)) return t('acc_err_send');
+  return t(sonst);
+}
 function kontoSenden() {
   const el = root.querySelector('[data-emailinput]'), email = (el ? el.value : A.konto.email || '').trim(); A.konto.email = email; A.konto.fehler = '';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { A.konto.fehler = t('acc_err_email'); render(); return; }
   A.konto.busy = true; render();
-  window.MoebiusAuth.sendCode(email).then(() => { A.konto.step = 'code'; A.tmp.code = ''; A.fokus = '[data-codeinput]'; trackUmami('login_code_sent'); }).catch(err => { A.konto.fehler = (err && err.message) || t('acc_err_send'); }).finally(() => { A.konto.busy = false; render(); });
+  window.MoebiusAuth.sendCode(email).then(() => { const neu = A.konto.step === 'code'; A.konto.step = 'code'; A.tmp.code = ''; A.fokus = '[data-codeinput]'; trackUmami('login_code_sent'); if (neu) zeigeToast(t('acc_code_resent')); }).catch(err => { A.konto.fehler = authFehler(err, 'acc_err_send'); }).finally(() => { A.konto.busy = false; render(); });
 }
 function kontoCode() {
   const el = root.querySelector('[data-codeinput]'), code = (el ? el.value : A.tmp.code || '').replace(/\D/g, ''); A.tmp.code = code; A.konto.fehler = '';
   if (code.length !== 6) { A.konto.fehler = t('acc_err_code'); render(); return; }
   A.konto.busy = true; render();
-  window.MoebiusAuth.verifyCode(A.konto.email, code).then(s => { A.user = s ? s.user : null; A.konto.step = 'email'; A.tmp.code = ''; trackUmami('login_ok'); zeigeToast(t('acc_welcome')); }).catch(err => { A.konto.fehler = (err && err.message) || t('acc_err_code'); }).finally(() => { A.konto.busy = false; render(); });
+  window.MoebiusAuth.verifyCode(A.konto.email, code).then(s => { A.user = s ? s.user : null; A.konto.step = 'email'; A.tmp.code = ''; trackUmami('login_ok'); zeigeToast(t('acc_welcome')); }).catch(err => { A.konto.fehler = authFehler(err, 'acc_err_code'); A.tmp.code = ''; A.fokus = '[data-codeinput]'; }).finally(() => { A.konto.busy = false; render(); });
 }
 function kontoInvite() {
   const el = root.querySelector('[data-inviteinput]'), code = (el ? el.value : A.tmp.invite || '').trim().toUpperCase(); A.tmp.invite = code; A.konto.fehler = '';
   if (!code) return; A.konto.busy = true; render();
-  window.MoebiusAuth.redeemInvite(code, lang()).then(() => window.MoebiusAuth.getUser()).then(u => { A.user = u; A.tmp.invite = ''; trackUmami('invite_ok'); zeigeToast(t('acc_invite_ok')); }).catch(err => { A.konto.fehler = (err && err.message) || t('acc_err_invite'); }).finally(() => { A.konto.busy = false; render(); });
+  window.MoebiusAuth.redeemInvite(code, lang()).then(() => window.MoebiusAuth.getUser()).then(u => { A.user = u; A.tmp.invite = ''; trackUmami('invite_ok'); zeigeToast(t('acc_invite_ok')); }).catch(err => { A.konto.fehler = err && err.message && err.status ? err.message : authFehler(err, 'acc_err_invite'); }).finally(() => { A.konto.busy = false; render(); });
 }
 function kontoAus() { window.MoebiusAuth.signOut().catch(() => { }).finally(() => { A.user = null; A.kiHist = []; A.kiLimit = null; A.sheet = null; render(); }); }
 function proKauf() {
   if (!BILL || !BILL.isConfigured()) { zeigeToast(t('pro_not_configured')); render(); return; }
   const cycle = A.tmp.cycle === 'year' ? 'year' : 'month';
   try { BILL.initializePaddle(); } catch (e) { /* Paddle lädt ggf. noch */ }
-  BILL.openCheckout({ cycle, tierName: 'Pro' }, receipt => { DB.activatePro(Object.assign({}, receipt, { plan_cycle: cycle })).then(() => { trackUmami('pro_checkout_done'); zeigeToast(t('pro_thanks')); render(); }); }).catch(err => { zeigeToast((err && err.message) || t('pro_checkout_failed')); render(); });
+  BILL.openCheckout({ cycle, tierName: 'Pro', locale: lang() }, receipt => { DB.activatePro(Object.assign({}, receipt, { plan_cycle: cycle })).then(() => { trackUmami('pro_checkout_done'); zeigeToast(t('pro_thanks')); render(); }); }).catch(err => { zeigeToast((err && err.message) || t('pro_checkout_failed')); render(); });
   trackUmami('pro_checkout_open', { cycle });
 }
 function proRestore() {
@@ -229,7 +282,7 @@ function esFertig(dann) {
 }
 
 // ---------- Klicks ----------
-const KLICKBAR = '[data-a],[data-go],[data-tag],[data-woche],[data-ev],[data-plan],[data-chip],[data-prop],[data-anders],[data-undoprop],[data-neu],[data-neuw],[data-tatundo],[data-wahl],[data-pz],[data-pzok],[data-pzweg],[data-pzundo],[data-ck],[data-impw],[data-pf],[data-pff],[data-pfs],[data-fk],[data-fload],[data-fw],[data-move],[data-done],[data-off],[data-evundo],[data-evprop],[data-bearbeiten],[data-weg],[data-lang],[data-cycle],[data-alltagwort],[data-id]';
+const KLICKBAR = '[data-a],[data-go],[data-tag],[data-woche],[data-ev],[data-plan],[data-chip],[data-prop],[data-anders],[data-undoprop],[data-neu],[data-neuw],[data-tatundo],[data-wahl],[data-pz],[data-pzok],[data-pzweg],[data-pzundo],[data-pvok],[data-pvweg],[data-pvundo],[data-ck],[data-impw],[data-pf],[data-pff],[data-pfs],[data-fk],[data-fload],[data-fw],[data-move],[data-done],[data-off],[data-evundo],[data-evprop],[data-bearbeiten],[data-weg],[data-lang],[data-cycle],[data-alltagwort],[data-id]';
 function klick(ev) {
   const el = ev.target.closest(KLICKBAR); if (!el || !root.contains(el)) return;
   const d = el.dataset;
@@ -252,6 +305,9 @@ function klick(ev) {
   if (d.pzok) { const n = planEintragen(d.pzok); antworte({ who: 'mb', text: n ? t('r_plan_entered', { n }) : t('r_plan_gone'), tipps: [t('q_undo'), t('q_week')] }); return render(); }
   if (d.pzweg) { const p = planFinde(d.pzweg); if (p) p.weg = true; offenZu(d.pzweg); speichern(); return render(); }
   if (d.pzundo) { planUndo(d.pzundo); return render(); }
+  if (d.pvok) { const p = pvFinde(d.pvok); antworte(pvAnnehmen(d.pvok)); if (p && p.applied) zeigeToast(t('toast_plan_moved', { name: p.name, day: tagKw(p.neu) }), () => { planZurueck(p); render(); }); return render(); }
+  if (d.pvweg) { const p = pvFinde(d.pvweg); if (p) p.weg = true; offenZu(d.pvweg); speichern(); return render(); }
+  if (d.pvundo) { const p = pvFinde(d.pvundo); if (p) planZurueck(p); return render(); }
   if (d.ck) { A.imp.ab[d.ck] = !A.imp.ab[d.ck]; return render(); }
   if (d.impw) { A.imp.woechentlich = d.impw === '1'; return render(); }
   if (d.pf) { const [k, v] = d.pf.split(':'); D.profil[k] = k === 'dauer' ? +v : v; speichern(); return render(); }
@@ -323,12 +379,12 @@ function aktion(a, el) {
     case 'eszuhoeren': return micStart({ gross: true, erz: true });
     case 'esneu': D.profil.erz = ''; D.profil.erzV = []; A.es.termine = null; speichern(); return micStart({ gross: true, erz: true });
     case 'tippen': micStop(true); A.sprach = false; A.fokus = '[data-chatinput]'; return render();
-    case 'mic': { if (A.hoert) return micFertig(); if (d.ziel) return micStart({ ft: d.ziel }); const i = root.querySelector('[data-chatinput]'); if (i) A.tmp.chat = i.value; return micStart({ gross: A.scene === 'chat' }); }
+    case 'mic': { if (A.hoert) return micFertig(); if (d.ziel) return micStart({ ft: d.ziel }); const i = root.querySelector('[data-chatinput]'); if (i) A.tmp.chat = i.value; const chat = A.scene === 'chat'; if (chat) { const v = root.querySelector('.verlauf'); A.unten = !!v && v.scrollHeight - v.scrollTop - v.clientHeight < 40; A.sprach = true; } return micStart({ gross: chat }); } // im Chat zeigt der große Sprachbereich, dass möbius zuhört
     case 'micfertig': return micFertig();
     case 'send': { const i = root.querySelector('[data-chatinput]'); if (i && i.value.trim()) sende(i.value, A.scene === 'chat' ? 'chat' : 'start'); A.fokus = A.scene === 'chat' ? '[data-chatinput]' : null; return render(); }
     case 'stopp': kiStopp(); stromEnde(); return render();
     case 'kopie': { const m = D.msgs.find(x => x.id === d.id); if (m) navigator.clipboard?.writeText(m.text.replace(/\*\*/g, '')).then(() => { zeigeToast(t('toast_copied')); render(); }); return; }
-    case 'kineu': { const last = [...D.msgs].reverse().find(x => x.who === 'me'); if (!last) return; D.msgs = D.msgs.slice(0, D.msgs.lastIndexOf(D.msgs.find(x => x.ki && x.id === D.msgs[D.msgs.length - 1].id))); A.kiHist = A.kiHist.slice(0, -2); kiFrage(last.text, () => antwort(last.text)); return render(); }
+    case 'kineu': { const last = [...D.msgs].reverse().find(x => x.who === 'me'); if (!last) return; const ab = D.msgs[D.msgs.length - 1].kiAb; D.msgs = D.msgs.slice(0, D.msgs.lastIndexOf(D.msgs.find(x => x.ki && x.id === D.msgs[D.msgs.length - 1].id))); if (ab !== undefined) A.kiHist.length = Math.min(A.kiHist.length, ab); kiFrage(last.text, () => antwort(last.text)); return render(); }
     case 'esnext': return esWeiter(1);
     case 'esback': return esWeiter(-1);
     case 'esfertig': return esFertig(d.dann);

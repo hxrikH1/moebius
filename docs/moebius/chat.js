@@ -1,6 +1,7 @@
 /* möbius PWA · Chat: feste deutsche Regeln auf dem Gerät + echte KI über die Supabase-Funktion "chat".
  * Regel seit Runde 9: klare Ansagen führt möbius sofort aus und bietet Rückgängig an. Eigene Vorschläge warten auf „Übernehmen“.
- * Die KI (Claude Haiku) bekommt Nachricht, Datum und Termine der nächsten 14 Tage. Werkzeug-Aufrufe führt die App hier aus, mit Rückgängig. */
+ * Die KI (Claude Haiku) bekommt Nachricht, Datum, eingelesene Pläne (Name, Umfang, Beginn) und die Termine dieser Woche und der nächsten 14 Tage.
+ * Werkzeug-Aufrufe führt die App hier aus, mit Rückgängig. Einen ganzen Plan verschiebt sie erst nach einem Tipp auf die Vorschau. */
 "use strict";
 
 function chatFrisch() { const h = heuteIso(); if (D.msgsTag !== h) { D.msgs = []; D.ktx = {}; D.msgsTag = h; } D.ktx = D.ktx || {}; }
@@ -42,7 +43,7 @@ function antwort(text) {
   if (/^(danke|dank dir|vielen dank|super|top|perfekt|cool|klasse|sehr gut|alles klar|passt danke|ok danke|okay danke)( dir| schön| möbius| danke)?$/.test(kurz)) return { who: 'mb', text: 'Gern. Sag Bescheid, wenn sich etwas ändert.' };
   if (/^(mach (das|es) |bitte )?(wieder )?rückgängig( machen)?( bitte)?$|^(nimm|mach) (das|es) (wieder )?zurück$|^doch nicht$|^zurück$|^(das )?war falsch$/.test(kurz)) { const z = letztesZurueck(); return z ? { who: 'mb', text: `Zurückgenommen: **${z}**. Dein Plan ist wieder wie vorher.`, tipps: [t('q_today')] } : { who: 'mb', text: 'Es gibt gerade nichts, was ich zurücknehmen kann.' }; }
   if (k.offen && /^(ja|jo|jap|klar|ok|okay|passt|gern|gerne|mach|bitte|genau|übernehmen|eintragen)?( ?(ja|bitte|gern|gerne|mach das|mach es|mach|so machen|übernehmen|eintragen|alle eintragen|alle|passt so|passt))*$/.test(kurz) && kurz) return offenAnnehmen(k);
-  if (k.offen && /^(nein|nee|nö|lass|lass es|lieber nicht|nicht|abbrechen|verwerfen|nein danke|lass mal)$/.test(kurz)) { if (k.offen.art === 'plan') { const p = planFinde(k.offen.id); if (p) p.weg = true; } k.offen = null; return { who: 'mb', text: 'Alles klar, ich lasse es, wie es ist.' }; }
+  if (k.offen && /^(nein|nee|nö|lass|lass es|lieber nicht|nicht|abbrechen|verwerfen|nein danke|lass mal)$/.test(kurz)) { const p = k.offen.art === 'plan' ? planFinde(k.offen.id) : k.offen.art === 'pv' ? pvFinde(k.offen.id) : null; if (p) p.weg = true; k.offen = null; return { who: 'mb', text: 'Alles klar, ich lasse es, wie es ist.' }; }
   if (/^(ja|nein|ok|okay|passt)$/.test(kurz)) return { who: 'mb', u: 1, text: 'Wozu genau? Sag mir, was ich eintragen oder ändern soll.' };
   if (/was kannst du|was geht alles|\bhilfe\b|wie funktionierst|was kann ich (dich )?fragen|zeig\w* (mir )?beispiele/.test(x)) return { who: 'mb', text: 'Das kann ich für dich tun:\n• **Eintragen:** „Lauf Donnerstag 18 Uhr“\n• **Ändern:** „Training auf 13 Uhr“, „eine Stunde später“, „fällt morgen aus“\n• **Planen:** „Plane meine Trainingswoche“\n• **Fragen:** „Was steht morgen an?“, „Habe ich Freitag um 17 Uhr Zeit?“\nDu kannst einfach weiterreden: „doch lieber 19 Uhr“, „jede Woche“ oder „rückgängig“.', tipps: [t('q_today'), t('q_plan_week'), t('q_free')] };
   if (/wer bist du|was bist du|bist du (eine |ne )?ki|bist du chatgpt|bist du echt/.test(x)) return { who: 'mb', u: 1, text: kiAn() ? 'Ich bin möbius, dein Planer für Pflicht und Training. Klare Ansagen verstehe ich mit festen Regeln, freie Fragen beantwortet ein Sprachmodell von Anthropic (Claude).' : 'Ich bin möbius, dein Planer für Pflicht und Training. Ohne Konto arbeite ich mit festen Regeln auf deinem Gerät. Eintragen, verschieben und deine Woche planen kann ich trotzdem.', tipps: [t('q_help')] };
@@ -55,6 +56,8 @@ function antwort(text) {
   const implizit = !art && !frage && aufIdx >= 0 && zs.some(z => z.i >= aufIdx);
   const namen = x.split(/[^a-zäöüß]+/).filter(w => w.length > 2 && !STOPW.test(w)), sportDa0 = SPORTW.some(([re]) => re.test(x)), kE = k.iid ? byIid(k.iid) : null;
   const folge = !!kE && !frage && !namen.length && !sportDa0 && !/^und\b|\btermin|\btrag|eintragen|\bneue[rn]?\b/.test(x) && !!(art || zs.length || delta != null || (tnn.length && /\b(lieber|doch|auf|besser|eher|stattdessen)\b/.test(x)));
+  const ohnePlan = x.replace(/[a-zäöüß]*plan\b/g, ' ');
+  if (/verschieb|verleg|\bschieb/.test(x) && ohnePlan !== x && !zs.length && !findeTermin(ohnePlan)) return { who: 'mb', u: 1, text: 'Einen ganzen Plan verschiebe ich nur mit der KI. Einzelne Termine gehen auch so, zum Beispiel „Lauf auf 19 Uhr“.', tipps: [t('q_today')] };
   if (/\bplan(e|en|st)?\b.*\b(woche|training|einheit\w*|läufe|lauf|sport)|trainingsplan|wann soll(te)? ich trainieren|schlag\w* .*(training|einheit|läufe)/.test(x)) return planVorschlag(x);
   if (k.offen && k.offen.art === 'plan' && !zs.length && /^(nur |lieber |doch |mach |bitte )*(\d|eine[n]?|ein|zwei|drei|vier|fünf|sechs)\b/.test(kurz)) { const p = planFinde(k.offen.id); if (p) { p.weg = true; return planVorschlag(kurz, p); } }
   if (/^(und |bitte |mach (das|es) )?(das )?(jede woche|wöchentlich|jede woche wiederholen|immer)( bitte)?$/.test(kurz) && kE) {
@@ -173,6 +176,7 @@ function antworte(a) {
 function offenZu(id) { if (D.ktx && D.ktx.offen && D.ktx.offen.id === id) D.ktx.offen = null; }
 function letztesZurueck() {
   for (let i = D.msgs.length - 1; i >= 0; i--) { const m = D.msgs[i];
+    if (m.pv && m.pv.applied && planZurueck(m.pv)) return m.pv.name;
     if (m.plan && m.plan.applied && !m.plan.zurueck) { planUndo(m.plan.id); return `${m.plan.n} ${m.plan.n === 1 ? 'Einheit' : 'Einheiten'}`; }
     const y = [m.tat, ...(m.taten || [])].filter(Boolean).reverse().find(z => !z.zurueck && !z.fest); if (y) { tatUndo(y.id); return y.t; }
     if (m.prop && m.prop.applied) { const e = byIid(m.prop.iid); propUebernehmen(m.prop.id, true); return e ? e.t : 'die Änderung'; } }
@@ -182,6 +186,7 @@ function offenAnnehmen(k) {
   const o = k.offen; k.offen = null;
   if (o.art === 'prop') { propUebernehmen(o.id); const m = D.msgs.find(y => y.prop && y.prop.id === o.id), e = m && byIid(m.prop.iid); return { who: 'mb', text: e ? t('r_moved', { title: e.t, day: tagWort(e.date), s: e.s, e: e.e }) : 'Erledigt.', _iid: e ? e.iid : null, tipps: [t('q_undo')] }; }
   if (o.art === 'neu') { const m = D.msgs.find(y => y.neu && y.neu.id === o.id); if (!m || m.neu.applied) return { who: 'mb', text: 'Das ist schon eingetragen.' }; m.neu.applied = true; return eintragen(m.neu.item, m.neu.item.woechentlich); }
+  if (o.art === 'pv') return pvAnnehmen(o.id);
   const n = planEintragen(o.id); return { who: 'mb', text: n ? `Eingetragen: **${n} ${n === 1 ? 'Einheit' : 'Einheiten'}**. Du findest sie in der Woche.` : 'Der Vorschlag ist nicht mehr offen.', tipps: [t('q_undo'), t('q_week')] };
 }
 // ---------- Planen: Einheiten in freie Fenster legen, nach „Mein Training“ ----------
@@ -211,6 +216,10 @@ function planEintragen(id) {
   const p = planFinde(id); if (!p || p.applied || p.weg) return 0; const items = p.items.filter(y => !y.raus);
   p.u = tat(null, () => items.forEach(y => terminAnlegen({ ...y, quelle: 'chat' }, false))); p.applied = true; p.n = items.length; offenZu(id); speichern(); return items.length;
 }
+function pvAnnehmen(id) {
+  const p = pvFinde(id); offenZu(id);
+  return p && planSchieben(p) ? { who: 'mb', text: t('r_pv_done', { name: p.name, day: tagKw(p.neu) }), tipps: [t('q_undo'), t('q_week')] } : { who: 'mb', text: t('r_plan_gone'), tipps: [] };
+}
 function planUndo(id) { const p = planFinde(id); if (!p || !p.applied || p.zurueck) return; tatZurueck(p.u); p.zurueck = true; speichern(); }
 
 // ---------- Senden: Regeln zuerst, KI für alles Freie ----------
@@ -235,19 +244,37 @@ function sende(text, quelle) {
 }
 
 // ---------- Echte KI über Supabase: Nachricht + Termine hin, Text + Werkzeug-Aufrufe zurück ----------
+// Diese Woche ab Montag und die nächsten 14 Tage. Bei mehr als 150 Terminen fallen zuerst die vergangenen weg.
 function kiEvents() {
-  const h = heuteIso(), out = [], K = { pf: 'pflicht', tr: 'sport', ex: 'pruefung', pr: 'privat' };
-  for (let i = -1; i < 14; i++) inst(plusTage(h, i)).forEach(e => { if (!e.off) out.push({ id: e.iid, title: e.t, date: e.date, start: e.s, end: e.e, category: K[e.k] + (e.wd !== undefined ? ' woechentlich' : '') }); });
-  return out.slice(0, 150);
+  const h = heuteIso(), K = { pf: 'pflicht', tr: 'sport', ex: 'pruefung', pr: 'privat' };
+  const am = d => inst(d).filter(e => !e.off).map(e => ({ id: e.iid, title: e.t, date: e.date, start: e.s, end: e.e, category: K[e.k] + (e.wd !== undefined ? ' woechentlich' : '') }));
+  const vor = wocheTage(montag(h)).filter(d => d < h).flatMap(am), ab = Array.from({ length: 14 }, (_, i) => plusTage(h, i)).flatMap(am).slice(0, 150);
+  return [...vor.slice(Math.max(0, vor.length - (150 - ab.length))), ...ab].slice(-150);
+}
+function kiPlaene() {
+  return D.plans.map(p => { const evs = planTermine(p.id); return evs.length ? { id: p.id, name: p.name, count: evs.length, start: planBeginn(evs), weekly: evs.some(e => e.wd !== undefined) } : null; }).filter(Boolean).slice(0, 20);
+}
+// Claude versiegelt sein Nachdenken: Was einmal geschickt wurde, darf sich nicht mehr ändern. Gekürzt wird deshalb nur am Anfang
+// einer neuen Frage, ab einer ganzen Frage und dann ohne altes Nachdenken und alten Kalenderstand. Der Server nimmt höchstens 24.
+const KI_MAX = 12;
+const istFrage = m => m.role === 'user' && !(Array.isArray(m.content) && m.content.some(b => b.type === 'tool_result'));
+function kiKuerzen(hist) {
+  if (hist.length <= KI_MAX) return hist;
+  const ab = hist.findIndex((m, i) => istFrage(m) && hist.length - i <= 6); if (ab < 0) return [];
+  return hist.slice(ab).map(m => {
+    if (!Array.isArray(m.content)) return m;
+    if (m.role === 'assistant') { const c = m.content.filter(b => b.type !== 'thinking' && b.type !== 'redacted_thinking'); return { role: m.role, content: c.length ? c : [{ type: 'text', text: '…' }] }; }
+    return istFrage(m) && m.content.length > 1 ? { role: m.role, content: m.content.slice(1) } : m;
+  });
 }
 function kiBody() {
   const n = new Date(), h = heuteIso();
-  return { messages: A.kiHist.slice(-10), today: h, now: hm2(n.getHours() * 60 + n.getMinutes()), weekday: I18N.L.de.days[wd(h)], tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin', lang: lang(), events: kiEvents() };
+  return { messages: A.kiHist, plans: kiPlaene(), today: h, now: hm2(n.getHours() * 60 + n.getMinutes()), weekday: I18N.L.de.days[wd(h)], tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Berlin', lang: lang(), events: kiEvents() };
 }
 // Werkzeug-Aufrufe des Modells prüfen und ausführen (Runde 9: sofort, mit Rückgängig). Gibt Karten + Ergebnistexte zurück.
 function kiWerkzeuge(calls) {
   const karten = [], results = [], DAT = /^\d{4}-\d{2}-\d{2}$/, UHR = /^([01]\d|2[0-3]):[0-5]\d$/, KAT = { pflicht: 'pf', sport: 'tr', privat: 'pr' };
-  let frage = null, nachfrage = false;
+  let frage = null, nachfrage = false, pv = null;
   calls.forEach(c => {
     const inp = c.input || {}; let res = 'ok';
     try {
@@ -266,6 +293,10 @@ function kiWerkzeuge(calls) {
           const ak = c.name === 'termin_loeschen' ? { art: e.wd !== undefined ? 'aus' : 'weg' } : { art: 'move', date: DAT.test(inp.datum || '') ? inp.datum : null, s: UHR.test(inp.von) ? min(inp.von) : null, delta: null };
           const r = fuehreAus(ak, e); if (r.tat) karten.push(r.tat); res = r.text.replace(/\*\*/g, '');
         }
+      } else if (c.name === 'plan_verschieben') {
+        const v = pv ? { fehler: 'nur ein Plan je Nachricht' } : planVorschau(inp.plan_id, inp.tage);
+        if (v.fehler) { res = 'fehler: ' + v.fehler; nachfrage = !pv; }
+        else { pv = v; res = `Vorschau gezeigt: ${v.name}, ${v.n} Termine, Beginn ${v.alt} wird ${v.neu}. Noch nichts geändert, die Person bestätigt in der App.`; }
       } else if (c.name === 'freie_zeit_finden') {
         nachfrage = true;
         const d = DAT.test(inp.datum) ? inp.datum : heuteIso(), dauer = Math.max(15, +inp.dauer_min || 60), ab = UHR.test(inp.ab || '') ? min(inp.ab) : (d === heuteIso() ? jetztMin() : 0);
@@ -276,48 +307,56 @@ function kiWerkzeuge(calls) {
     } catch (err) { console.error(err); res = 'fehler'; }
     results.push({ type: 'tool_result', tool_use_id: c.id, content: res });
   });
-  return { karten, results, frage, nachfrage };
+  return { karten, results, frage, nachfrage, pv };
 }
-function kiStopp() { if (A.kiAbbruch) { A.kiAbbruch.gestoppt = true; A.kiAbbruch.abort(); } }
+// Eine Frage ohne Antwort fliegt wieder aus dem Verlauf, außer möbius hat dafür schon etwas geändert.
+function kiFrageWeg(c) { if (!c.getan) A.kiHist.length = Math.min(A.kiHist.length, c.start); }
+function kiStopp() { const c = A.kiAbbruch; if (c && !c.gestoppt) { c.gestoppt = true; kiFrageWeg(c); } }
 function kiFrage(text, ersatz) {
   kiStopp();
   const m = antworte({ who: 'mb', text: '', ki: true, tipps: [] }); stromEnde(true); A.strom = { id: m.id, pos: -1, n: 0, live: true };
-  const ctrl = { gestoppt: false, abort() { this.gestoppt = true; } }; A.kiAbbruch = ctrl;
+  A.kiHist = kiKuerzen(A.kiHist);
+  const ctrl = { gestoppt: false, getan: false, start: A.kiHist.length }; A.kiAbbruch = ctrl; m.kiAb = ctrl.start;
   A.kiHist.push({ role: 'user', content: text });
-  let karten = [], regel = false, limitHit = false, fertigText = '';
+  let karten = [], vorschau = null, regel = false, limitHit = false, fertigText = '';
   const meins = () => A.strom && A.strom.id === m.id && !ctrl.gestoppt && D.msgs.includes(m);
   const runde = (n) => window.MoebiusAuth.callFunction('chat', kiBody()).then(r => {
     if (!meins()) return;
     if (r.limit) A.kiLimit = r.limit;
-    if (r.stop_reason === 'refusal') { fertigText = r.text || ''; return; }
+    if (r.stop_reason === 'refusal') { fertigText = r.text || ''; kiFrageWeg(ctrl); return; }
+    if (n === 1 && Array.isArray(r.user_content)) A.kiHist[ctrl.start] = { role: 'user', content: r.user_content }; // Frage samt Kalenderstand, ab jetzt unverändert
     if (Array.isArray(r.assistant_content) && r.assistant_content.length) A.kiHist.push({ role: 'assistant', content: r.assistant_content });
     if (r.text) fertigText += (fertigText ? '\n' : '') + r.text;
     const calls = Array.isArray(r.tool_calls) ? r.tool_calls : [];
     if (!calls.length) return;
-    const w = kiWerkzeuge(calls); karten.push(...w.karten);
+    const w = kiWerkzeuge(calls); karten.push(...w.karten); if (w.karten.length) ctrl.getan = true;
     if (w.frage) fertigText += (fertigText ? '\n' : '') + w.frage;
     A.kiHist.push({ role: 'user', content: w.results });
     if (karten.length) { D.ktx.iid = karten[karten.length - 1].iid || null; D.ktx.offen = null; }
+    if (w.pv) { vorschau = w.pv; D.ktx.iid = null; D.ktx.offen = { art: 'pv', id: w.pv.id }; return; }
     // Nach Werkzeugen darf das Modell einmal nachsetzen (Fenster nennen, Bestätigung in einem Satz).
     if (n < 2 && (w.nachfrage || !r.text)) return runde(n + 1);
   });
   runde(1)
     .catch(err => {
       if (!meins()) return;
+      kiFrageWeg(ctrl);
+      if (err && err.error === 'answer_too_long') { fertigText = err.message; return; }
       if (err && err.error === 'chat_limit') { limitHit = true; fertigText = err.message || t('r_limit', { max: 30 }); return; }
       if (err && (err.error === 'invite_required' || err.status === 401 || err.status === 403)) { fertigText = err.message || t('r_need_login_short'); return; }
       console.warn('KI nicht erreichbar', err);
       if (karten.length) { fertigText = t('r_ki_changed_only'); return; }
       const e = ersatz(); delete e.u; delete e._frage; delete e._iid; regel = true;
+      if (e.plan && !/\bplane\b|trainingswoche|trainingsplan/i.test(text)) { Object.assign(m, { ki: false, text: t('r_ki_down'), tipps: [] }); return; } // lieber ehrlich als ein geratener Trainingsvorschlag
       Object.assign(m, e, { id: m.id, ki: false, text: `${e.text}\n\n${lang() === 'de' ? t('r_ki_down_rules') : t('r_ki_down')}`, tipps: e.tipps || null }); if (e.tat) D.ktx.iid = e.tat.iid || null;
     })
     .finally(() => {
       if (A.kiAbbruch === ctrl) A.kiAbbruch = null;
       if (ctrl.gestoppt && !fertigText && !karten.length) { m.text = t('r_stopped'); m.ki = false; m.tipps = null; }
       else if (m.ki) {
-        m.text = (fertigText || (karten.length ? '' : t('r_ki_down'))).trim().slice(0, 2400);
-        if (karten.length) m.taten = karten;
-        m.tipps = limitHit ? [] : karten.length ? [t('q_undo')] : [t('q_today'), t('q_free')];
+        m.text = (fertigText || (vorschau ? t('r_pv_ask') : karten.length ? '' : t('r_ki_down'))).trim().slice(0, 2400);
+        if (karten.length) m.taten = karten; if (vorschau) m.pv = vorschau;
+        m.tipps = limitHit || vorschau ? [] : karten.length ? [t('q_undo')] : [t('q_today'), t('q_free')];
       }
       speichern();
       if (A.strom && A.strom.id === m.id) { A.strom = null; if ((regel || m.text) && A.scene === 'chat' && m.text) stromStart(m); }
